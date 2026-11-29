@@ -176,6 +176,8 @@ try {
       ["KITCHEN", 1],
     ],
   );
+  // Age only this synthetic payment to satisfy the existing real auto-confirm delay.
+  await store.run("UPDATE payments SET paid_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 2 MINUTE) WHERE order_id=?",order.id);
   await sweepPaidQrisAutoConfirm();
   await sweepPaidQrisAutoConfirm();
   assert.equal(

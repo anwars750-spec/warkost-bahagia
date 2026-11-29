@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { recoverCheckoutIntent, clearCheckoutIntent } from "../lib/checkout-intent.mjs";
 import PushNotificationSettings from "./PushNotificationSettings";
 import CustomerHelpRoutingRuntime from "./CustomerHelpRoutingRuntime";
 import CustomerGeneralSupportRuntime from "./CustomerGeneralSupportRuntime";
@@ -1089,7 +1090,7 @@ export default function App() {
         distance_km: 0,
         delivery_fee: 0,
         free_delivery: true,
-        message: "Ambil langsung di Warkost · tanpa ongkir.",
+        message: "Ambil langsung di Warkost Â· tanpa ongkir.",
       });
       setDeliveryQuoteError("");
       setDeliveryQuoteBusy(false);
@@ -1831,7 +1832,7 @@ export default function App() {
                   className="primary heading-cart-button"
                   onClick={() => setOverlay("cart")}
                 >
-                  Keranjang · {count} · {money(total)}
+                  Keranjang Â· {count} Â· {money(total)}
                 </button>
               )}
             </div>
@@ -1868,10 +1869,10 @@ export default function App() {
                     <i />
                     <span>
                       {storeStatus.isOpen
-                        ? `Buka · ${storeStatus.openTime}–${storeStatus.closeTime}`
+                        ? `Buka Â· ${storeStatus.openTime}â€“${storeStatus.closeTime}`
                         : storeStatus.manualClosed
-                          ? `Tutup${storeStatus.closedReason ? ` · ${storeStatus.closedReason}` : ""}`
-                          : `Tutup · Buka kembali ${storeStatus.nextOpenTime || storeStatus.openTime}`}
+                          ? `Tutup${storeStatus.closedReason ? ` Â· ${storeStatus.closedReason}` : ""}`
+                          : `Tutup Â· Buka kembali ${storeStatus.nextOpenTime || storeStatus.openTime}`}
                     </span>
                   </div>
                 )}
@@ -2062,7 +2063,7 @@ export default function App() {
                                     }}
                                     aria-label={"Kurangi " + p.name}
                                   >
-                                    −
+                                    âˆ’
                                   </button>
                                   <span aria-label={`Jumlah ${compactQuantity(cart[p.id], p.stock_unit)}`}>{compactQuantity(cart[p.id], p.stock_unit)}</span>
                                   <small>
@@ -2219,15 +2220,14 @@ export default function App() {
                       items: checkoutItems,
                     };
                     const signature = JSON.stringify(payload);
-                    if (checkoutAttempt.current?.signature !== signature)
-                      checkoutAttempt.current = {
-                        signature,
-                        key: crypto.randomUUID(),
-                      };
+                    checkoutAttempt.current = await recoverCheckoutIntent(
+                      window.sessionStorage, user.id, signature,
+                    );
                     const result = await api("checkout", {
                       ...payload,
                       idempotencyKey: checkoutAttempt.current.key,
                     });
+                    clearCheckoutIntent(window.sessionStorage, user.id, checkoutAttempt.current.key);
                     checkoutAttempt.current = null;
                     setLastCreatedOrderId(result.id);
                     setFocusedOrderId(result.id);
@@ -2328,7 +2328,7 @@ export default function App() {
                               <strong>{p.name}</strong>
                               <small>
                                 {formatStockQuantity(cart[p.id], p.stock_unit)}{" "}
-                                × {productPriceLabel(p, money)}
+                                Ã— {productPriceLabel(p, money)}
                               </small>
                               {normalizeItemNote(itemNotes[p.id]) && (
                                 <small className="checkout-item-note">
@@ -2409,7 +2409,7 @@ export default function App() {
                                 aria-label={`Kurangi ${p.name}`}
                                 onClick={() => step(p, -1)}
                               >
-                                −
+                                âˆ’
                               </button>
                               <span>
                                 {formatStockQuantity(cart[p.id], p.stock_unit)}
@@ -2495,7 +2495,7 @@ export default function App() {
                               <span>
                                 <strong>{reward.name}</strong>
                                 <small>
-                                  {reward.points_required} poin · minimum{" "}
+                                  {reward.points_required} poin Â· minimum{" "}
                                   {money(reward.minimum_order)}
                                 </small>
                                 <small>
@@ -2503,7 +2503,7 @@ export default function App() {
                                     ? `${reward.reward_value}% diskon`
                                     : `${money(reward.reward_value)} diskon`}
                                   {reward.maximum_discount
-                                    ? ` · maks. ${money(reward.maximum_discount)}`
+                                    ? ` Â· maks. ${money(reward.maximum_discount)}`
                                     : ""}
                                 </small>
                               </span>
@@ -2535,7 +2535,7 @@ export default function App() {
                       </div>
                       {loyaltyQuoteBusy && (
                         <p className="voucher-feedback">
-                          Memvalidasi Loyalty Reward…
+                          Memvalidasi Loyalty Rewardâ€¦
                         </p>
                       )}
                       {loyaltyQuoteError && (
@@ -2545,7 +2545,7 @@ export default function App() {
                       )}
                       {loyaltyQuote && (
                         <p className="voucher-feedback success">
-                          Reward valid · {loyaltyQuote.points_redeemed} poin ·
+                          Reward valid Â· {loyaltyQuote.points_redeemed} poin Â·
                           hemat {money(loyaltyQuote.loyalty_discount)}
                         </p>
                       )}
@@ -2583,7 +2583,7 @@ export default function App() {
                                 <strong>{voucher.title}</strong>
                                 <small>{voucher.terms}</small>
                                 <small>
-                                  Minimum {money(voucher.minimum_order)} ·{" "}
+                                  Minimum {money(voucher.minimum_order)} Â·{" "}
                                   {(voucher.voucher_type ||
                                     voucher.benefit_type) === "PERCENT"
                                     ? `${voucher.discount_value}%`
@@ -2591,7 +2591,7 @@ export default function App() {
                                       ? "Gratis item"
                                       : money(voucher.discount_value)}
                                   {voucher.max_discount
-                                    ? ` · maks. ${money(voucher.max_discount)}`
+                                    ? ` Â· maks. ${money(voucher.max_discount)}`
                                     : ""}
                                 </small>
                               </span>
@@ -2653,7 +2653,7 @@ export default function App() {
                         )}
                       </div>
                       {voucherQuoteBusy && (
-                        <p className="voucher-feedback">Memvalidasi voucher…</p>
+                        <p className="voucher-feedback">Memvalidasi voucherâ€¦</p>
                       )}
                       {voucherQuoteError && (
                         <p className="voucher-feedback error" role="alert">
@@ -2662,7 +2662,7 @@ export default function App() {
                       )}
                       {voucherQuote && (
                         <p className="voucher-feedback success">
-                          Voucher valid · hemat{" "}
+                          Voucher valid Â· hemat{" "}
                           {money(voucherQuote.voucher_discount)}
                         </p>
                       )}
@@ -2687,7 +2687,7 @@ export default function App() {
                         >
                           {deliveryAddresses.map((address) => (
                             <option key={address.id} value={address.id}>
-                              {address.label} · {address.detail}
+                              {address.label} Â· {address.detail}
                             </option>
                           ))}
                         </select>
@@ -2733,7 +2733,7 @@ export default function App() {
                       </div>
                       {deliveryQuoteBusy && (
                         <div className="delivery-quote-state" role="status">
-                          Menghitung jarak dan ongkir…
+                          Menghitung jarak dan ongkirâ€¦
                         </div>
                       )}
                       {deliveryQuoteError && (
@@ -2751,7 +2751,7 @@ export default function App() {
                         >
                           <strong>
                             {deliveryQuote.available
-                              ? `${Number(deliveryQuote.distance_km).toFixed(1)} km · ${deliveryQuote.free_delivery ? "GRATIS ONGKIR" : money(deliveryQuote.delivery_fee)}`
+                              ? `${Number(deliveryQuote.distance_km).toFixed(1)} km Â· ${deliveryQuote.free_delivery ? "GRATIS ONGKIR" : money(deliveryQuote.delivery_fee)}`
                               : "Area belum terjangkau"}
                           </strong>
                           <span>{deliveryQuote.message}</span>
@@ -2775,11 +2775,11 @@ export default function App() {
                         <LocationIcon />
                         <span>
                           <strong>{PICKUP_LABEL}</strong>
-                          <small>Warkost Bahagia · Ambil di tempat</small>
+                          <small>Warkost Bahagia Â· Ambil di tempat</small>
                         </span>
                       </div>
                       <div className="delivery-quote-state free" role="status">
-                        <strong>GRATIS · TANPA ONGKIR</strong>
+                        <strong>GRATIS Â· TANPA ONGKIR</strong>
                         <span>Pesanan diambil langsung di Warkost.</span>
                       </div>
                     </section>
@@ -2865,7 +2865,7 @@ export default function App() {
                       {fulfillmentMode === FULFILLMENT_PICKUP
                         ? "GRATIS"
                         : deliveryQuoteBusy
-                          ? "Menghitung…"
+                          ? "Menghitungâ€¦"
                           : deliveryQuote?.available
                             ? deliveryQuote.free_delivery
                               ? "GRATIS"
@@ -2879,7 +2879,7 @@ export default function App() {
                     <span>Voucher</span>
                     <strong>
                       {voucherQuote?.voucher_discount
-                        ? `−${money(voucherQuote.voucher_discount)}`
+                        ? `âˆ’${money(voucherQuote.voucher_discount)}`
                         : money(0)}
                     </strong>
                   </div>
@@ -2887,7 +2887,7 @@ export default function App() {
                     <span>Loyalty Reward</span>
                     <strong>
                       {loyaltyQuote?.loyalty_discount
-                        ? `−${money(loyaltyQuote.loyalty_discount)}`
+                        ? `âˆ’${money(loyaltyQuote.loyalty_discount)}`
                         : money(0)}
                     </strong>
                   </div>
@@ -2896,7 +2896,7 @@ export default function App() {
                     <strong>
                       {deliveryQuote?.available
                         ? money(checkoutFinalTotal)
-                        : "—"}
+                        : "â€”"}
                     </strong>
                   </div>
                   <p className="server-calculation-note">
@@ -2921,13 +2921,13 @@ export default function App() {
                     }
                   >
                     {busy
-                      ? "Membuat Pesanan…"
+                      ? "Membuat Pesananâ€¦"
                       : unavailableCartProducts.length > 0
                         ? "Stok Tidak Mencukupi"
                       : storeStatus?.isOpen !== true
                         ? "Toko Sedang Tutup"
                         : deliveryQuoteBusy
-                          ? "Menghitung Ongkir…"
+                          ? "Menghitung Ongkirâ€¦"
                           : deliveryQuote && !deliveryQuote.available
                             ? "Alamat Di Luar Jangkauan"
                             : "Buat Pesanan"}
@@ -3129,7 +3129,7 @@ export default function App() {
                     <span>
                       <strong>{reward.name}</strong>
                       <br />
-                      {reward.points_required} poin ·{" "}
+                      {reward.points_required} poin Â·{" "}
                       {reward.reward_type === "PERCENT"
                         ? `${reward.reward_value}%`
                         : money(reward.reward_value)}
@@ -3221,7 +3221,7 @@ export default function App() {
                 {report.products.map((item) => (
                   <div className="line" key={item.product_id + ":" + item.name}>
                     <span>
-                      {item.name} · {item.quantity} item
+                      {item.name} Â· {item.quantity} item
                     </span>
                     <strong>{money(item.value)}</strong>
                   </div>
@@ -3232,7 +3232,7 @@ export default function App() {
         )}
         {role === "OWNER" && view === "settings" && (
           <section className="panel narrow">
-            <h2>Pengaturan café</h2>
+            <h2>Pengaturan cafÃ©</h2>
             <form
               key={
                 settings.brandName +
@@ -3263,7 +3263,7 @@ export default function App() {
               }}
             >
               <label>
-                Nama café
+                Nama cafÃ©
                 <input
                   name="brandName"
                   defaultValue={settings.brandName}
@@ -3391,9 +3391,9 @@ export default function App() {
             {staff.map((member) => (
               <div className="line" key={member.id}>
                 <span>
-                  <strong>{member.name}</strong> · {member.role}
+                  <strong>{member.name}</strong> Â· {member.role}
                   <br />
-                  {member.email} · {member.phone || "Nomor belum diisi"} ·{" "}
+                  {member.email} Â· {member.phone || "Nomor belum diisi"} Â·{" "}
                   {member.active ? "Aktif" : "Nonaktif"}
                 </span>
                 {member.role === "DRIVER" ? (
@@ -3516,7 +3516,7 @@ export default function App() {
         )}
         {role === "OWNER" && view === "promotions" && (
           <section className="panel">
-            <h2>Promo customer · read only</h2>
+            <h2>Promo customer Â· read only</h2>
             <p>
               Rule promo dikelola Manager dan divalidasi server pada checkout.
             </p>
@@ -3531,7 +3531,7 @@ export default function App() {
         )}
         {role === "OWNER" && view === "products" && (
           <section className="panel">
-            <h2>Katalog produk · read only</h2>
+            <h2>Katalog produk Â· read only</h2>
             <p>
               Owner dapat memantau seluruh katalog. Pengelolaan harian dilakukan
               Manager.
@@ -3541,7 +3541,7 @@ export default function App() {
                 <span>
                   <strong>{product.name}</strong>
                   <br />
-                  {product.category_name} ·{" "}
+                  {product.category_name} Â·{" "}
                   {product.subcategory_name || "Tanpa subkategori"}
                 </span>
                 <strong>{productPriceLabel(product, money)}</strong>
@@ -3642,26 +3642,26 @@ export default function App() {
                   <div>
                     <strong>{product.name}</strong>
                     <small className="notification-date">
-                      {product.category_name} ·{" "}
+                      {product.category_name} Â·{" "}
                       {product.subcategory_name || "Umum"}
-                      {" · total "}
+                      {" Â· total "}
                       {formatStockQuantity(
                         product.stock_quantity,
                         product.stock_unit,
                       )}
-                      {" · reservasi "}
+                      {" Â· reservasi "}
                       {formatStockQuantity(
                         product.reserved_quantity,
                         product.stock_unit,
                       )}
-                      {" · tersedia "}
+                      {" Â· tersedia "}
                       {formatStockQuantity(
                         product.available_quantity,
                         product.stock_unit,
                       )}
-                      {" · "}
+                      {" Â· "}
                       {product.stock_status}
-                      {" · "}
+                      {" Â· "}
                       {product.active ? "Aktif" : "Nonaktif"}
                     </small>
                   </div>
@@ -3671,7 +3671,7 @@ export default function App() {
                         name="quantity"
                         type="number"
                         step={product.order_step_quantity || 1}
-                        placeholder={`+ / − ${product.stock_unit === "GRAM" ? "gram" : "jumlah"}`}
+                        placeholder={`+ / âˆ’ ${product.stock_unit === "GRAM" ? "gram" : "jumlah"}`}
                         required
                       />
                       <input
@@ -3695,9 +3695,9 @@ export default function App() {
             {stock.movements.map((movement) => (
               <div className="line" key={movement.id}>
                 <span>
-                  <strong>{movement.product_name}</strong> · {movement.kind}
+                  <strong>{movement.product_name}</strong> Â· {movement.kind}
                   <br />
-                  {movement.reason} · {movement.actor_name || "Sistem"}
+                  {movement.reason} Â· {movement.actor_name || "Sistem"}
                 </span>
                 <strong>
                   {movement.quantity_delta > 0 ? "+" : ""}
@@ -3705,7 +3705,7 @@ export default function App() {
                     movement.quantity_delta,
                     movement.stock_unit,
                   )}
-                  {" → "}
+                  {" â†’ "}
                   {formatStockQuantity(
                     movement.balance_after,
                     movement.stock_unit,
@@ -3726,7 +3726,7 @@ export default function App() {
                 <span>
                   <strong>{log.action}</strong>
                   <br />
-                  {log.actor_name || "Sistem"} · {log.actor_role || "SYSTEM"} ·{" "}
+                  {log.actor_name || "Sistem"} Â· {log.actor_role || "SYSTEM"} Â·{" "}
                   {log.created_at}
                   {log.details && (
                     <small className="notification-date">{log.details}</small>
@@ -3773,9 +3773,9 @@ export default function App() {
             {printJobs.map((job) => (
               <div className="line" key={job.id}>
                 <span>
-                  <strong>Pesanan #{job.order_id}</strong> · {job.station}
+                  <strong>Pesanan #{job.order_id}</strong> Â· {job.station}
                   <br />
-                  {job.status} · percobaan {job.attempts} · cetak ulang{" "}
+                  {job.status} Â· percobaan {job.attempts} Â· cetak ulang{" "}
                   {job.reprint_count}
                 </span>
                 {role !== "OWNER" &&
@@ -3838,7 +3838,7 @@ export default function App() {
                   onClick={() => run(async () => {})}
                   disabled={busy}
                 >
-                  {busy ? "Memperbarui…" : "Perbarui status"}
+                  {busy ? "Memperbaruiâ€¦" : "Perbarui status"}
                 </button>
                 <div
                   className="customer-order-tabs"
@@ -4239,7 +4239,7 @@ export default function App() {
                 aria-label="Tutup"
                 onClick={() => setOverlay(null)}
               >
-                ×
+                Ã—
               </button>
             </div>
             {overlay === "cart" && (
@@ -4264,7 +4264,7 @@ export default function App() {
                             cart[product.id],
                             product.stock_unit,
                           )}{" "}
-                          × {productPriceLabel(product, money)}
+                          Ã— {productPriceLabel(product, money)}
                         </small>
                         {normalizeItemNote(itemNotes[product.id]) && (
                           <small className="quick-cart-note">
@@ -4277,7 +4277,7 @@ export default function App() {
                           aria-label={`Kurangi ${product.name} dari keranjang`}
                           onClick={() => step(product, -1)}
                         >
-                          −
+                          âˆ’
                         </button>
                         <button
                           aria-label={`Tambah ${product.name} dari keranjang`}
@@ -4418,7 +4418,7 @@ export default function App() {
                         WB{String(supportOrder.id).padStart(6, "0")}
                       </strong>
                       <span>
-                        {orderStatusMeta(supportOrder.status).label} ·{" "}
+                        {orderStatusMeta(supportOrder.status).label} Â·{" "}
                         {money(supportOrder.total)}
                       </span>
                     </div>
@@ -4712,7 +4712,7 @@ export default function App() {
                         <div className="support-detail-heading">
                           <ChatIcon />
                           <div>
-                            <strong>Customer ↔ Driver</strong>
+                            <strong>Customer â†” Driver</strong>
                             <span>
                               Konteks pengantaran terhubung ke pesanan aktif.
                             </span>
@@ -5004,7 +5004,7 @@ export default function App() {
       {["MANAGER", "OWNER"].includes(role) && <ManagerOwnerSettlementCenter key={`${role}:${user.id}`} role={role} />}
       {customerLogoutOpen && role === "CUSTOMER" && <CustomerLogoutDialog busy={busy} error={error} onCancel={() => setCustomerLogoutOpen(false)} onConfirm={() => performLogout("menu")} />}
       <footer>
-        Warkost Bahagia · Dibuat untuk operasional yang lebih rapi
+        Warkost Bahagia Â· Dibuat untuk operasional yang lebih rapi
       </footer>
     </>
   );
@@ -5327,7 +5327,7 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
   if (!order)
     return (
       <section className="tracking-loading panel" aria-live="polite">
-        <h2>Memuat status pesanan…</h2>
+        <h2>Memuat status pesananâ€¦</h2>
         <p>Data pesanan sedang disinkronkan.</p>
       </section>
     );
@@ -5458,7 +5458,7 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
             <p>{order.address}</p>
             <small>
               {pickup
-                ? "Ambil langsung di Warkost · tanpa Driver"
+                ? "Ambil langsung di Warkost Â· tanpa Driver"
                 : `${(Number(order.distance_meters) / 1000).toFixed(1)} km dari Warkost`}
             </small>
           </section>
@@ -5550,13 +5550,13 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
               <span>
                 <strong>{item.name}</strong>
                 <small>
-                  {orderItemQuantityLabel(item)} × {orderItemPriceLabel(item)}
+                  {orderItemQuantityLabel(item)} Ã— {orderItemPriceLabel(item)}
                 </small>
               </span>
               <strong>{money(orderItemTotal(item))}</strong>
             </div>
           ))}
-          {!details && !detailError && <p>Memuat detail menu…</p>}
+          {!details && !detailError && <p>Memuat detail menuâ€¦</p>}
           {detailError && <p role="alert">{detailError}</p>}
           <div className="tracking-totals">
             <div>
@@ -5629,7 +5629,7 @@ function Order({
           </span>
           <time>{formatDateTime(o.created_at)}</time>
           <strong>
-            #{o.id} · WB{String(o.id).padStart(6, "0")}
+            #{o.id} Â· WB{String(o.id).padStart(6, "0")}
           </strong>
         </div>
         <div className="customer-order-content">
@@ -5713,7 +5713,7 @@ function Order({
             {details.items.map((item, index) => (
               <div className="line" key={`${item.name}-${index}`}>
                 <span>
-                  {orderItemQuantityLabel(item)} × {item.name}
+                  {orderItemQuantityLabel(item)} Ã— {item.name}
                 </span>
                 <strong>{money(orderItemTotal(item))}</strong>
               </div>
@@ -5721,7 +5721,7 @@ function Order({
             <small>Riwayat status</small>
             {details.events.map((event, index) => (
               <p key={index}>
-                {formatDateTime(event.created_at)} ·{" "}
+                {formatDateTime(event.created_at)} Â·{" "}
                 {event.next_status.replaceAll("_", " ")}
               </p>
             ))}
@@ -5755,7 +5755,7 @@ function Order({
       <div className="order-head">
         <div>
           <small>
-            #{o.id} · {o.created_at}
+            #{o.id} Â· {o.created_at}
           </small>
           <h2>{o.customer_name || "Pesanan saya"}</h2>
         </div>
@@ -5776,9 +5776,9 @@ function Order({
             {o.settlement_status === "AWAITING_COD_SETTLEMENT"
               ? "Menunggu setoran tunai driver"
               : o.settlement_status === "SUBMITTED"
-                ? `Menunggu verifikasi Admin · ${money(o.cash_amount)}`
+                ? `Menunggu verifikasi Admin Â· ${money(o.cash_amount)}`
                 : o.settlement_status === "NEEDS_REVIEW"
-                  ? `Perlu diperbaiki · selisih ${money(Math.abs(Number(o.discrepancy_amount || 0)))}`
+                  ? `Perlu diperbaiki Â· selisih ${money(Math.abs(Number(o.discrepancy_amount || 0)))}`
                   : o.settlement_status === "VERIFIED"
                     ? "Setoran tunai terverifikasi"
                     : "Menunggu data setoran"}
@@ -5789,10 +5789,10 @@ function Order({
       {(o.kitchen_status || o.cashier_status) && (
         <div className="station-statuses">
           {o.kitchen_status && (
-            <span className="badge">Dapur · {o.kitchen_status}</span>
+            <span className="badge">Dapur Â· {o.kitchen_status}</span>
           )}
           {o.cashier_status && (
-            <span className="badge">Admin minuman · {o.cashier_status}</span>
+            <span className="badge">Admin minuman Â· {o.cashier_status}</span>
           )}
         </div>
       )}
@@ -5826,10 +5826,10 @@ function Order({
           {details.items.map((item, i) => (
             <div className="line" key={i}>
               <span>
-                {orderItemQuantityLabel(item)} × {item.name}
+                {orderItemQuantityLabel(item)} Ã— {item.name}
                 {item.prep_station &&
-                  ` · ${item.prep_station === "KITCHEN" ? "Dapur" : "Admin"}`}
-                {item.is_promotion_gift === 1 && " · HADIAH PROMO"}
+                  ` Â· ${item.prep_station === "KITCHEN" ? "Dapur" : "Admin"}`}
+                {item.is_promotion_gift === 1 && " Â· HADIAH PROMO"}
                 {item.note && (
                   <small className="order-item-note">
                     Catatan: {item.note}
@@ -5846,7 +5846,7 @@ function Order({
               <span>{promotionSnapshot.family?.replaceAll("_", " ")}</span>
               {promotionSnapshot.gift ? (
                 <span>
-                  Gratis {promotionSnapshot.gift.quantity} ×{" "}
+                  Gratis {promotionSnapshot.gift.quantity} Ã—{" "}
                   {promotionSnapshot.gift.name}
                 </span>
               ) : (
@@ -5864,11 +5864,11 @@ function Order({
               <span>
                 Promotion Discount{" "}
                 <strong>
-                  −{money(o.promotion_discount || o.voucher_discount)}
+                  âˆ’{money(o.promotion_discount || o.voucher_discount)}
                 </strong>
               </span>
               <span>
-                Loyalty <strong>−{money(o.loyalty_discount)}</strong>
+                Loyalty <strong>âˆ’{money(o.loyalty_discount)}</strong>
               </span>
               <span>
                 Delivery <strong>{money(o.delivery_fee)}</strong>
@@ -5881,7 +5881,7 @@ function Order({
           <small>Riwayat status</small>
           {details.events.map((event, i) => (
             <p key={i}>
-              {event.created_at} · {event.next_status.replaceAll("_", " ")}
+              {event.created_at} Â· {event.next_status.replaceAll("_", " ")}
             </p>
           ))}
         </div>
@@ -6016,7 +6016,7 @@ function Order({
               }
             >
               {o.status === "ASSIGNED"
-                ? "Sudah diambil · Pickup"
+                ? "Sudah diambil Â· Pickup"
                 : o.status === "PICKED_UP"
                   ? "Mulai pengantaran"
                   : "Selesaikan pengantaran"}
@@ -6099,7 +6099,7 @@ function DriverCommunicationPanel({ user, orders, onChat }) {
                   <div>
                     <strong>{order.customer_name || "Customer Warkost"}</strong>
                     <span>
-                      WB{String(order.id).padStart(6, "0")} ·{" "}
+                      WB{String(order.id).padStart(6, "0")} Â·{" "}
                       {orderStatusMeta(order.status).label}
                     </span>
                   </div>
