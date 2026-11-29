@@ -1,3 +1,4 @@
+import { prepareMidtransCheckout } from "../../../lib/midtrans-reconciliation.mjs";
 import { NextResponse } from "next/server";
 import { currentUser } from "../../../lib/auth.mjs";
 import { createOrder, DomainError } from "../../../lib/domain.mjs";
@@ -20,7 +21,8 @@ const integer = (value) =>
     : NaN;
 
 function errorResponse(error) {
-  if (error instanceof DomainError) return out({ error: error.message }, error.status);
+  if (error instanceof DomainError)
+    return out({ error: error.message }, error.status);
   if (Number.isInteger(error?.status))
     return out({ error: error.message }, error.status);
   console.error("Checkout API error", error);
@@ -36,7 +38,9 @@ export async function POST(request) {
       throw new DomainError("Kunci checkout wajib diisi");
 
     const method = assertCustomerCheckoutPaymentMethod(body.method);
-    const fulfillmentType = String(body.fulfillmentType || "DELIVERY").toUpperCase();
+    const fulfillmentType = String(
+      body.fulfillmentType || "DELIVERY",
+    ).toUpperCase();
     let addressId = integer(body.addressId);
     if (fulfillmentType === "PICKUP" && user) {
       const pickupAddress = await ensurePickupAddress(user.id);
@@ -48,15 +52,15 @@ export async function POST(request) {
       method,
       fulfillmentType,
       addressId,
-      promotionId:
-        body.promotionId == null ? null : integer(body.promotionId),
+      promotionId: body.promotionId == null ? null : integer(body.promotionId),
       loyaltyRewardId:
         body.loyaltyRewardId == null ? null : integer(body.loyaltyRewardId),
     });
 
     try {
       const unpaidQris =
-        result?.payment?.method === "QRIS" && result?.payment?.status !== "PAID";
+        result?.payment?.method === "QRIS" &&
+        result?.payment?.status !== "PAID";
       await publishActionRealtime(
         "checkout",
         user,
@@ -67,7 +71,7 @@ export async function POST(request) {
       console.error("Checkout realtime publication failed", realtimeError);
     }
 
-    return out(result, 201);
+    return out(await prepareMidtransCheckout(result), 201);
   } catch (error) {
     return errorResponse(error);
   }

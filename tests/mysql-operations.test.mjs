@@ -15,17 +15,18 @@ const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 
 test("migration MySQL memiliki urutan dan checksum stabil", () => {
   const migrations = loadMysqlMigrations();
-  assert.equal(migrations.length, 37);
+  assert.equal(migrations.length, 38);
   assert.equal(migrations[0].version, "001_mysql.sql");
-  assert.deepEqual(migrations.slice(-3).map(({ version }) => version), [
+  assert.deepEqual(migrations.slice(-4).map(({ version }) => version), [
     "035_web_push_v1.sql",
     "036_product_badges_v1.sql",
     "037_geo_credit_brake.sql",
+    "038_midtrans_qris_readiness.sql",
   ]);
   assert.ok(
     migrations.every(({ checksum }) => /^[0-9a-f]{64}$/.test(checksum)),
   );
-  assert.equal(new Set(migrations.map(({ checksum }) => checksum)).size, 37);
+  assert.equal(new Set(migrations.map(({ checksum }) => checksum)).size, 38);
 });
 
 test("DATABASE_URL MySQL diparsing tanpa kehilangan karakter kredensial", () => {

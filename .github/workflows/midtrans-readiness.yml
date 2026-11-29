@@ -1,0 +1,50 @@
+name: Midtrans fixture readiness
+on:
+  pull_request:
+    paths: ['lib/**', 'app/**', 'tests/**', 'migrations/038*', 'scripts/*midtrans*', '.github/workflows/midtrans-readiness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: mysql-fixture-only
+          MYSQL_DATABASE: warkost_midtrans_ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pmysql-fixture-only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        env:
+          DATABASE_URL: ''
+          MIDTRANS_TRANSPORT_ENABLED: 'false'
+          MIDTRANS_PRODUCTION_ENABLED: 'false'
+          GEOLOCATION_EXTERNAL_ENABLED: 'false'
+          GEOLOCATION_TRUST_PROXY: 'false'
+      - name: Verify disposable MySQL8 intent, reconciliation, concurrency and migration038 (NOT037)
+        run: node scripts/verify-midtrans-mysql.mjs
+        env:
+          MIDTRANS_FIXTURE_MYSQL_URL: mysql://root:mysql-fixture-only@127.0.0.1:3306/warkost_midtrans_ci
+          DATABASE_URL: ''
+          GEOLOCATION_EXTERNAL_ENABLED: 'false'
+          GEOLOCATION_TRUST_PROXY: 'false'
+      - run: npm run build
+        env:
+          DATABASE_URL: ''
+          MIDTRANS_TRANSPORT_ENABLED: 'false'
+          MIDTRANS_PRODUCTION_ENABLED: 'false'
+          GEOLOCATION_EXTERNAL_ENABLED: 'false'
+          GEOLOCATION_TRUST_PROXY: 'false'
+          NEXT_TELEMETRY_DISABLED: '1'

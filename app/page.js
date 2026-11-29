@@ -5290,6 +5290,7 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
       method: order.method,
       status: order.payment_status,
       amount: order.payment_amount,
+      provider: order.provider,
       provider_reference: order.provider_reference,
       transaction_reference: order.transaction_reference,
       qr_payload: order.qr_payload,
@@ -5491,7 +5492,10 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
                 {payment.qr_payload && payment.status === "PENDING" && (
                   <code>{payment.qr_payload}</code>
                 )}
-                {payment.payment_url && payment.status === "PENDING" && (
+                {payment.payment_url?.startsWith("/api/payment/midtrans/qr?orderId=") && payment.status === "PENDING" && (
+                  <img src={payment.payment_url} alt="Kode QRIS Midtrans" width="240" height="240" />
+                )}
+                {payment.payment_url && !payment.payment_url.startsWith("/api/payment/midtrans/qr?orderId=") && payment.status === "PENDING" && (
                   <a
                     className="button-link"
                     href={payment.payment_url}
