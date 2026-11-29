@@ -1,4 +1,4 @@
-# Midtrans QRIS readiness â€” Issue 18
+# Midtrans QRIS readiness — Issue 18
 
 Baseline: e6e32227176092a7a605844b3eb5a8d1562cf26c. Separate branch; no staging/VPS/config/database operation. Production and transport flags default OFF. Real Sandbox callback and Production acceptance are PENDING; fixture success does not close either gate.
 
@@ -53,9 +53,9 @@ Operations: GET /api/payment/midtrans/operations (Admin/Owner). POST same route 
 
 ## Schema and migration release gate
 
-Additive proposed **038_midtrans_qris_readiness.sql**: tracking, sanitized callback evidence, attention and default-OFF setting. payments already has provider VARCHAR(40), unique reference, stock/print/event schema; no existing enums rewritten. SQLite bootstrap mirrors the three tables for isolated fixtures. Files/checksums 001â€“037 remain unchanged.
+Additive proposed **038_midtrans_qris_readiness.sql**: tracking, sanitized callback evidence, attention and default-OFF setting. payments already has provider VARCHAR(40), unique reference, stock/print/event schema; no existing enums rewritten. SQLite bootstrap mirrors the three tables for isolated fixtures. Files/checksums 001–037 remain unchanged.
 
-No migration is executed on an active environment. CI uses a mandatory EMPTY disposable MySQL8 schema on127.0.0.1 with a fixed fixture-only name; applies001â€“036 and038, deliberately **does not run037**, checks038 ledger/checksum and exercises real row locks/JSON/side effects. This is not staging migration/backup evidence.
+No migration is executed on an active environment. CI uses a mandatory EMPTY disposable MySQL8 schema on127.0.0.1 with a fixed fixture-only name; applies001–036 and038, deliberately **does not run037**, checks038 ledger/checksum and exercises real row locks/JSON/side effects. This is not staging migration/backup evidence.
 
 Before any separately approved038 deployment: refresh CP037 recovery point/write freeze policy as needed, backup DB/media and isolated restore/parity, compare ledger and038 checksum, then migration under operator approval. Rollback code with creation OFF; preserve all038 tables, callbacks, pending payment intents and attention. Never drop tables, restore over newer transactions or reset payments to make rollback pass. Active provider transactions require reconciliation-capable process during rollback. Older simulation-only RC is not sufficient to reconcile provider payments; keep an approved reconciliation service/code until drained.
 
