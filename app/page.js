@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { recoverCheckoutIntent, clearCheckoutIntent } from "../lib/checkout-intent.mjs";
 import PushNotificationSettings from "./PushNotificationSettings";
 import CustomerHelpRoutingRuntime from "./CustomerHelpRoutingRuntime";
 import CustomerGeneralSupportRuntime from "./CustomerGeneralSupportRuntime";
@@ -2219,15 +2220,14 @@ export default function App() {
                       items: checkoutItems,
                     };
                     const signature = JSON.stringify(payload);
-                    if (checkoutAttempt.current?.signature !== signature)
-                      checkoutAttempt.current = {
-                        signature,
-                        key: crypto.randomUUID(),
-                      };
+                    checkoutAttempt.current = await recoverCheckoutIntent(
+                      window.sessionStorage, user.id, signature,
+                    );
                     const result = await api("checkout", {
                       ...payload,
                       idempotencyKey: checkoutAttempt.current.key,
                     });
+                    clearCheckoutIntent(window.sessionStorage, user.id, checkoutAttempt.current.key);
                     checkoutAttempt.current = null;
                     setLastCreatedOrderId(result.id);
                     setFocusedOrderId(result.id);
@@ -5290,6 +5290,7 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
       method: order.method,
       status: order.payment_status,
       amount: order.payment_amount,
+      provider: order.provider,
       provider_reference: order.provider_reference,
       transaction_reference: order.transaction_reference,
       qr_payload: order.qr_payload,
@@ -5491,7 +5492,10 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
                 {payment.qr_payload && payment.status === "PENDING" && (
                   <code>{payment.qr_payload}</code>
                 )}
-                {payment.payment_url && payment.status === "PENDING" && (
+                {payment.payment_url?.startsWith("/api/payment/midtrans/qr?orderId=") && payment.status === "PENDING" && (
+                  <img src={payment.payment_url} alt="Kode QRIS Midtrans" width="240" height="240" />
+                )}
+                {payment.payment_url && !payment.payment_url.startsWith("/api/payment/midtrans/qr?orderId=") && payment.status === "PENDING" && (
                   <a
                     className="button-link"
                     href={payment.payment_url}
