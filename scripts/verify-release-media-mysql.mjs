@@ -48,9 +48,11 @@ try {
   await store.run(
     "INSERT INTO users(id,name,email,password_hash,role) VALUES(1,'Fixture Manager','m@example.test','fixture','MANAGER'),(2,'Fixture Customer','c@example.test','fixture','CUSTOMER'),(3,'Fixture Driver','d@example.test','fixture','DRIVER')",
   );
-  await store.run("INSERT INTO categories(id,name) VALUES(1,'Fixture')");
+  // Existing migrations legitimately create categories1–3; keep this isolated
+  // fixture separate instead of deleting or reusing business defaults.
+  await store.run("INSERT INTO categories(id,name) VALUES(9001,'Fixture')");
   await store.run(
-    "INSERT INTO products(id,category_id,name,price,stock_quantity) VALUES(1,1,'Fixture',25000,10)",
+    "INSERT INTO products(id,category_id,name,price,stock_quantity) VALUES(1,9001,'Fixture',25000,10)",
   );
   await store.run(
     "INSERT INTO addresses(id,user_id,label,detail,latitude,longitude) VALUES(1,2,'Fixture','Fixture',-6.9,106.9)",

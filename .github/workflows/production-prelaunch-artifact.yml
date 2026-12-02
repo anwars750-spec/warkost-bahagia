@@ -49,7 +49,7 @@ jobs:
       - name: Full six-role desktop/mobile/iPhone regression (fresh fixture, no retries)
         run: node scripts/run-release-regression.mjs
       - name: Repeat the two previously unstable journeys (unchanged business assertions)
-        run: node scripts/run-release-regression.mjs --workers=1 --retries=0 --repeat-each=3 --grep='kitchen dan owner memiliki area terpisah|Checkout remains usable on map failure'
+        run: node scripts/run-release-regression.mjs --workers=1 --retries=0 --repeat-each=3 --grep='kitchen dan owner memiliki area terpisah|Checkout remains usable on map failure|Admin existing controls retain'
       - name: Actual HTTP prelaunch/role/media/bypass controls (synthetic local fixture)
         run: node scripts/run-prelaunch-browser-uat.mjs
       - name: Provider browser fixtures (no Midtrans network)

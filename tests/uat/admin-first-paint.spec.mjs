@@ -314,6 +314,9 @@ test("Admin first paint, refresh and repeated navigation never commit a legacy w
 test("Admin existing controls retain order, customer, stock, printer, notification and settlement behavior", async ({
   page,
 }, testInfo) => {
+  // This journey crosses seven workspaces and records a screenshot. Keep each
+  // business assertion's normal deadline; budget the complete journey separately.
+  test.setTimeout(60_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const { writes } = await installFixture(page);

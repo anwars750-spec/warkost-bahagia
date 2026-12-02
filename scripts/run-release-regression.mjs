@@ -37,7 +37,11 @@ sock.listen(0, "127.0.0.1");
 await once(sock, "listening");
 const port = sock.address().port;
 await new Promise((r) => sock.close(r));
-const fixture = path.join(root, "customer-auth-fixture");
+// Match the existing strict auth-fixture allowlist; never loosen that guard.
+const fixture = path.join(
+  root,
+  "customer-auth-" + randomUUID().replaceAll("-", ""),
+);
 fs.mkdirSync(fixture);
 const env = {
   ...process.env,
