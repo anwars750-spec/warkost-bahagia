@@ -1,7 +1,11 @@
 import { prepareMidtransCheckout } from "../../../lib/midtrans-reconciliation.mjs";
 import { NextResponse } from "next/server";
 import { currentUser } from "../../../lib/auth.mjs";
-import { createOrder, DomainError } from "../../../lib/domain.mjs";
+import {
+  createOrder,
+  DomainError,
+  assertCustomerOrderingEnabled,
+} from "../../../lib/domain.mjs";
 import { assertCustomerCheckoutPaymentMethod } from "../../../lib/customer-checkout-payment-policy.mjs";
 import { ensurePickupAddress } from "../../../lib/pickup.mjs";
 import { publishActionRealtime } from "../../../lib/realtime.mjs";
@@ -32,6 +36,7 @@ function errorResponse(error) {
 export async function POST(request) {
   try {
     assertSameOrigin(request);
+    assertCustomerOrderingEnabled();
     const body = await readJsonBody(request);
     const user = await currentUser(request);
     if (!body.idempotencyKey)

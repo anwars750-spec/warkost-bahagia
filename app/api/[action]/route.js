@@ -21,6 +21,7 @@ import {
 import {
   required,
   createOrder,
+  assertCustomerOrderingEnabled,
   changeStatus,
   updateStationStatus,
   acceptDelivery,
@@ -730,6 +731,7 @@ async function postAction(request, { params }) {
       return response;
     }
     if (action === "checkout") {
+      assertCustomerOrderingEnabled();
       if (!body.idempotencyKey)
         throw new DomainError("Kunci checkout wajib diisi");
       return mutation(
