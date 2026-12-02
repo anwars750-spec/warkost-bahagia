@@ -52,7 +52,7 @@ try {
   // fixture separate instead of deleting or reusing business defaults.
   await store.run("INSERT INTO categories(id,name) VALUES(9001,'Fixture')");
   await store.run(
-    "INSERT INTO products(id,category_id,name,price,stock_quantity) VALUES(1,9001,'Fixture',25000,10)",
+    "INSERT INTO products(id,category_id,name,price,stock_quantity) VALUES(9001,9001,'Fixture',25000,10)",
   );
   await store.run(
     "INSERT INTO addresses(id,user_id,label,detail,latitude,longitude) VALUES(1,2,'Fixture','Fixture',-6.9,106.9)",
@@ -76,7 +76,7 @@ try {
   );
   const product = await storeImageAsset({ id: 1, role: "MANAGER" }, file),
     proof = await storeImageAsset({ id: 3, role: "DRIVER" }, file);
-  await store.run("UPDATE products SET image_url=? WHERE id=1", product.url);
+  await store.run("UPDATE products SET image_url=? WHERE id=9001", product.url);
   assert.equal((await readImage(product.id)).public, true);
   await store.run(
     "INSERT INTO delivery_proofs(order_id,delivery_id,driver_id,media_id) VALUES(1,1,3,?)",
@@ -97,7 +97,7 @@ try {
     }),
     (e) => e.status === 404,
   );
-  await store.run("UPDATE products SET image_url=? WHERE id=1", proof.url);
+  await store.run("UPDATE products SET image_url=? WHERE id=9001", proof.url);
   await assert.rejects(readImage(proof.id), (e) => e.status === 404);
   console.log(
     JSON.stringify({
