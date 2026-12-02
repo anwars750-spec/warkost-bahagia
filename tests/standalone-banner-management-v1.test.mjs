@@ -185,12 +185,15 @@ test("Manager menyediakan add, edit, replace, status, order, delete, active nav,
   assert.match(polish, /querySelectorAll\("h1, h2"\)/);
 });
 
-test("Customer hanya merender gambar banner penuh dan fallback aman", () => {
+test("Customer merender banner asli penuh dan menyembunyikan daftar kosong tanpa demo", () => {
   const page = read("app/page.js");
   const css = read("app/customer-banner-carousel.css");
   const markup = read("app/CustomerBanner.js");
   assert.match(page, /<CustomerBanner banners=\{menu.banners\}/);
-  assert.match(markup, /id: "fallback"/);
+  // Owner's public-release requirement supersedes the old invented demo.
+  // HTTP/browser coverage also proves empty results render zero banner nodes.
+  assert.doesNotMatch(markup, /id: "fallback"|\/demo\//);
+  assert.match(markup, /if \(!items.length\) return null/);
   assert.match(markup, /<img/);
   assert.doesNotMatch(markup, /activePromo|starts_at|ends_at|cta_label/);
   assert.match(css, /object-fit: contain/);
