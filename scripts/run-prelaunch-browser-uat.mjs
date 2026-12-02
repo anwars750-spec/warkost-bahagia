@@ -45,7 +45,13 @@ const env = {
   GEOAPIFY_API_KEY: "",
   SEED_DEMO_PASSWORD: "PrelaunchLocalFixture#2026",
   NEXT_TELEMETRY_DISABLED: "1",
+  WARKOST_BUILD_SHA: sha,
   QRIS_AUTO_CONFIRM_WORKER_DISABLED: "true",
+  RELEASE_SECURITY_FIXTURE: "true",
+  WARKOST_RELEASE_SECURITY_FIXTURE_FILE: path.join(
+    root,
+    "security-control.json",
+  ),
 };
 const seed = spawnSync(process.execPath, ["scripts/seed.mjs"], {
   env: { ...env, NODE_ENV: "test" },
@@ -53,6 +59,17 @@ const seed = spawnSync(process.execPath, ["scripts/seed.mjs"], {
   windowsHide: true,
 });
 if (seed.status !== 0) throw Error("Isolated fixture seed failed");
+const security = spawnSync(
+  process.execPath,
+  ["scripts/prepare-release-security-fixture.mjs"],
+  {
+    env: { ...env, NODE_ENV: "test" },
+    encoding: "utf8",
+    windowsHide: true,
+  },
+);
+if (security.status !== 0)
+  throw Error("Isolated security fixture failed: " + security.stderr);
 const counts = () => {
   const db = new DatabaseSync(env.DATABASE_PATH, { readOnly: true });
   try {

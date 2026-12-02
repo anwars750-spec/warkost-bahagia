@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import StoreOperatingHoursPanel from "./StoreOperatingHoursPanel";
+import { BUSINESS_IDENTITY } from "../lib/business-identity.mjs";
 
 const EMPTY = {
   brandName: "Warkost Bahagia",
-  businessWhatsApp: "6281546407856",
+  businessWhatsApp: BUSINESS_IDENTITY.whatsapp,
   businessLatitude: -6.9217,
   businessLongitude: 106.9272,
   deliveryFreeKm: 3,

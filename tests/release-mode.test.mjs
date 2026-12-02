@@ -55,6 +55,8 @@ test("public prelaunch configuration refuses unsafe flags, borrowed credentials 
     "STAGING_UAT_PASSWORD",
     "CUSTOMER_AUTH_FIXTURE_DIRECTORY",
     "WARKOST_MIDTRANS_FIXTURE_SETTLEMENT_FILE",
+    "WARKOST_RELEASE_SECURITY_FIXTURE_FILE",
+    "RELEASE_SECURITY_FIXTURE",
   ])
     assert.ok(
       prelaunchConfigurationErrors({ ...env, [name]: "fixture-only" }).some(

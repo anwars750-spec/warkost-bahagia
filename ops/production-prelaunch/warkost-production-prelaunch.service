@@ -1,0 +1,38 @@
+# PROPOSAL ONLY. Do not install/start before security/recovery gates and approval.
+# warkostprod account, private env, schema, release and paths do not exist yet.
+[Unit]
+Description=Warkost complete application - production pre-launch (orders locked)
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=warkostprod
+Group=warkostprod
+WorkingDirectory=/srv/warkost-production/current
+Environment=NODE_ENV=production
+Environment=DEPLOYMENT_ENV=production
+Environment=WARKOST_RELEASE_MODE=prelaunch
+Environment=CUSTOMER_ORDERING_ENABLED=false
+Environment=NEXT_TELEMETRY_DISABLED=1
+EnvironmentFile=/etc/warkost/production-prelaunch.env
+# Require reviewed ops assertion before normal readiness; never start:staging.
+ExecStartPre=/usr/bin/node scripts/check-prelaunch-artifact.mjs
+ExecStartPre=/usr/bin/node scripts/preflight.mjs
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3003
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/warkost-production/shared /srv/warkost-production/current/.next/cache
+InaccessiblePaths=/srv/warkost/app /srv/warkost/storage
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=warkost-production-prelaunch
+
+[Install]
+WantedBy=multi-user.target

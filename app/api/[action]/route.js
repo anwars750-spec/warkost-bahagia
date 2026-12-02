@@ -1,4 +1,5 @@
 import { prepareMidtransCheckout } from "../../../lib/midtrans-reconciliation.mjs";
+import { BUSINESS_IDENTITY } from "../../../lib/business-identity.mjs";
 import { authStage, withAuthTimings, withCheckoutTimings } from "../../../lib/auth-timing.mjs";
 import { NextResponse } from "next/server";
 import {
@@ -386,7 +387,7 @@ async function getAction(request, { params }) {
             await store.get(
               "SELECT value FROM settings WHERE `key`='business_whatsapp'",
             )
-          )?.value || "6281546407856";
+          )?.value || BUSINESS_IDENTITY.whatsapp;
         for (const order of page) {
           order.driver_delay_notice = customerDriverWaitNotice(
             order,

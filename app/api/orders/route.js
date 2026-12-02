@@ -10,6 +10,7 @@ import {
 } from "../../../lib/domain.mjs";
 import { expirePendingPayments } from "../../../lib/payments.mjs";
 import { driverContactIsVisible } from "../../../lib/delivery.mjs";
+import { BUSINESS_IDENTITY } from "../../../lib/business-identity.mjs";
 
 export const runtime = "nodejs";
 
@@ -81,7 +82,7 @@ export async function GET(request) {
           await store.get(
             "SELECT value FROM settings WHERE `key`='business_whatsapp'",
           )
-        )?.value || "6281546407856";
+        )?.value || BUSINESS_IDENTITY.whatsapp;
 
       for (const order of page) {
         const pickup = order.fulfillment_type === "PICKUP";

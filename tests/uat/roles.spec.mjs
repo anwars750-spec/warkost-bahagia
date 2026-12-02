@@ -99,8 +99,8 @@ async function signIn(page, email) {
   expect(response.status()).toBe(200);
   const user = (await response.json()).user;
   expect(user.role).toBe(email.split("@")[0].toUpperCase());
-  await page.reload();
-  const me = await page.request.get("/api/me");
+  await page.reload({ timeout: 10_000 });
+  const me = await page.request.get("/api/me", { timeout: 5_000 });
   expect(me.status()).toBe(200);
   expect((await me.json()).user.role).toBe(user.role);
   if (user.role !== "DRIVER") await expect(page.locator("main")).toBeVisible();
@@ -875,6 +875,9 @@ test("driver dapat membuka tugas dan notifikasi", async ({
 test("kitchen dan owner memiliki area terpisah yang responsif", async ({
   page,
 }, testInfo) => {
+  // Two real login/reload flows plus both role journeys and a screenshot.
+  // Keep every role/data assertion; budget the complete journey separately.
+  test.setTimeout(60_000);
   const errors = captureConsoleErrors(page);
   await signIn(page, "kitchen@warkost.local");
   await expect(

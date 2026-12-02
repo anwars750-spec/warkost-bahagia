@@ -2,20 +2,19 @@
 import { useEffect, useRef, useState } from "react";
 const AUTOPLAY_MS = 5500;
 export default function CustomerBanner({ banners = [] }) {
-  const items = banners.length
-    ? banners
-    : [{ id: "fallback", image_url: "/demo/promo-warkost.webp" }];
+  const items = banners;
   const [index, setIndex] = useState(0);
   const interaction = useRef(0),
     drag = useRef(null),
     suppressClick = useRef(0);
   const [offset, setOffset] = useState(0);
-  const current = index % items.length;
+  const current = items.length ? index % items.length : 0;
   const select = (next) => {
     interaction.current = Date.now();
     setIndex(next);
   };
   useEffect(() => {
+    if (items.length < 2) return;
     const timer = setInterval(() => {
       if (
         !document.hidden &&
@@ -45,6 +44,7 @@ export default function CustomerBanner({ banners = [] }) {
       select((current + (dx < 0 ? 1 : -1) + items.length) % items.length);
     }
   }
+  if (!items.length) return null;
   return (
     <section
       className="home-banner"

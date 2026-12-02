@@ -73,6 +73,7 @@ import {
   productQuantityRules,
 } from "../lib/product-units.mjs";
 import { customerWhatsAppUrl } from "../lib/customer-contact.mjs";
+import { BUSINESS_IDENTITY } from "../lib/business-identity.mjs";
 const money = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
 const orderItemQuantityLabel = (item) =>
   item.stock_unit === "GRAM"
@@ -279,7 +280,7 @@ export default function App() {
     [settings, setSettings] = useState({
       brandName: "Warkost Bahagia",
       rupiahPerPoint: 10000,
-      businessWhatsApp: "6281546407856",
+      businessWhatsApp: BUSINESS_IDENTITY.whatsapp,
       businessLatitude: -6.9217,
       businessLongitude: 106.9272,
       deliveryFreeKm: 3,
@@ -2127,7 +2128,7 @@ export default function App() {
                 <div className="help-actions">
                   <a
                     href={whatsappLink(
-                      settings.businessWhatsApp,
+                      menu.businessWhatsApp || BUSINESS_IDENTITY.whatsapp,
                       "Halo Warkost Bahagia, saya butuh bantuan.",
                     )}
                     target="_blank"
@@ -2137,7 +2138,7 @@ export default function App() {
                     Chat
                   </a>
                   <a
-                    href={`tel:+${String(settings.businessWhatsApp).replace(/\D/g, "")}`}
+                    href={`tel:+${menu.businessWhatsApp || BUSINESS_IDENTITY.whatsapp}`}
                   >
                     <PhoneIcon />
                     Telepon
@@ -4878,7 +4879,7 @@ export default function App() {
                   <a
                     className="button-link"
                     href={whatsappLink(
-                      settings.businessWhatsApp,
+                      menu.businessWhatsApp || BUSINESS_IDENTITY.whatsapp,
                       "Halo Warkost Bahagia, saya membutuhkan bantuan umum.",
                     )}
                     target="_blank"
@@ -5004,7 +5005,9 @@ export default function App() {
       {["MANAGER", "OWNER"].includes(role) && <ManagerOwnerSettlementCenter key={`${role}:${user.id}`} role={role} />}
       {customerLogoutOpen && role === "CUSTOMER" && <CustomerLogoutDialog busy={busy} error={error} onCancel={() => setCustomerLogoutOpen(false)} onConfirm={() => performLogout("menu")} />}
       <footer>
-        Warkost Bahagia · Dibuat untuk operasional yang lebih rapi
+        {BUSINESS_IDENTITY.name} · {BUSINESS_IDENTITY.address} · Jam buka {BUSINESS_IDENTITY.hours} · {" "}
+        <a href={whatsappLink(menu.businessWhatsApp || BUSINESS_IDENTITY.whatsapp, "Halo Warkost Bahagia.")} target="_blank" rel="noreferrer noopener">WhatsApp bisnis</a> · {" "}
+        <a href="/warkost-business-location.webp" target="_blank" rel="noreferrer noopener">Foto lokasi usaha</a>
       </footer>
     </>
   );

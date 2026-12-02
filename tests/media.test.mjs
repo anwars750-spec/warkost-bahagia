@@ -29,7 +29,10 @@ test("gambar valid dikonversi dan hanya Manager/Owner dapat mengunggah", async (
   await assert.rejects(uploadImage(admin, file), /Akses/);
   const result = await uploadImage(manager, file);
   assert.match(result.url, /^\/api\/media\/[0-9a-f-]{36}$/);
-  const read = await readImage(result.id);
+  // Newly uploaded, unpublished media is a private authenticated preview.
+  await assert.rejects(readImage(result.id), (error) => error.status === 404);
+  const read = await readImage(result.id, { resolveUser: async () => manager });
+  assert.equal(read.public, false);
   assert.equal(read.mimeType, "image/webp");
   assert.equal((await sharp(read.bytes).metadata()).width, 1280);
   assert.equal(

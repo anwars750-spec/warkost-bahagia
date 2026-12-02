@@ -672,7 +672,9 @@ test("Checkout remains usable on map failure and retry reloads the local asset",
   );
   blocked = false;
   await dialog.getByRole("button", { name: "Coba muat peta lagi" }).click();
-  await expect(pinMap(dialog).locator("canvas")).toBeVisible();
+  // The application has an 8s map-load deadline. A 5s default assertion can
+  // reject a valid retry while it is still within that existing deadline.
+  await expect(pinMap(dialog).locator("canvas")).toBeVisible({ timeout: 9_000 });
   expect(loads).toBe(3);
   await expect(dialog.getByRole("spinbutton")).toHaveCount(0);
 });

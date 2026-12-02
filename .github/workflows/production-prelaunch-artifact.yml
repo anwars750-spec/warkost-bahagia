@@ -1,0 +1,92 @@
+name: Full application Linux prelaunch artifact (NO DEPLOY)
+on:
+  push:
+    branches: [codex/production-prelaunch-readiness-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: prelaunch-artifact-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build-only:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: synthetic-release-only
+          MYSQL_DATABASE: warkost_release_ci
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -psynthetic-release-only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      MIDTRANS_TRANSPORT_ENABLED: "false"
+      MIDTRANS_PRODUCTION_ENABLED: "false"
+      GEOLOCATION_EXTERNAL_ENABLED: "false"
+      GEOLOCATION_TRUST_PROXY: "false"
+      DATABASE_URL: ""
+      WARKOST_BUILD_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Native MySQL media privacy (fresh synthetic schema only)
+        run: node scripts/verify-release-media-mysql.mjs
+        env:
+          RELEASE_FIXTURE_MYSQL_URL: mysql://root:synthetic-release-only@127.0.0.1:3306/warkost_release_ci
+      - run: npm run build -- --webpack
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Full six-role desktop/mobile/iPhone regression (fresh fixture, no retries)
+        run: node scripts/run-release-regression.mjs
+      - name: Repeat the two previously unstable journeys (unchanged business assertions)
+        run: node scripts/run-release-regression.mjs --workers=1 --retries=0 --repeat-each=3 --grep='kitchen dan owner memiliki area terpisah|Checkout remains usable on map failure'
+      - name: Actual HTTP prelaunch/role/media/bypass controls (synthetic local fixture)
+        run: node scripts/run-prelaunch-browser-uat.mjs
+      - name: Provider browser fixtures (no Midtrans network)
+        run: node scripts/run-midtrans-browser-uat.mjs
+      - name: Proposed proxy TLS, routing and unbuffered SSE (disposable CI only)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx age
+          node scripts/verify-prelaunch-nginx.mjs
+      - name: Create Linux runtime package after successful gates
+        env:
+          RELEASE_PACKAGE_DIRECTORY: ${{ runner.temp }}/warkost-full-app-${{ github.sha }}
+        run: |
+          npm prune --omit=dev --ignore-scripts --package-lock=false
+          node scripts/package-linux-release.mjs
+      - name: Encrypt runtime artifact to existing operator public key
+        env:
+          RELEASE_PACKAGE_DIRECTORY: ${{ runner.temp }}/warkost-full-app-${{ github.sha }}
+        run: |
+          test "$(ssh-keygen -lf .github/warkost-artifact-recipient.pub | awk '{print $2}')" = 'SHA256:5/6gzmdY+VH0SaA9+cgXg/JpLLWgtQ1qjfiu+u3NCnM'
+          age -R .github/warkost-artifact-recipient.pub -o "$RELEASE_PACKAGE_DIRECTORY.tar.gz.age" "$RELEASE_PACKAGE_DIRECTORY.tar.gz"
+          cd "$(dirname "$RELEASE_PACKAGE_DIRECTORY")"
+          sha256sum "$(basename "$RELEASE_PACKAGE_DIRECTORY").tar.gz.age" > "$RELEASE_PACKAGE_DIRECTORY.tar.gz.age.sha256"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: full-app-linux-prelaunch-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/*.tar.gz.age
+            ${{ runner.temp }}/*.tar.gz.age.sha256
+            ${{ runner.temp }}/*.tar.gz.receipt.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain sanitized test receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prelaunch-test-receipts-${{ github.sha }}
+          path: .uat/**/receipt.json
+          if-no-files-found: ignore
+          retention-days: 14

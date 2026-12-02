@@ -20,7 +20,7 @@ const env={...process.env,DATABASE_URL:"",DATABASE_PATH:path.join(root,"fixture.
  SESSION_SECRET:randomUUID()+randomUUID(),OTP_SECRET:randomUUID()+randomUUID(),PAYMENT_WEBHOOK_SECRET:randomUUID()+randomUUID(),
  EMAIL_TRANSPORT:"development",WEB_PUSH_VAPID_PUBLIC_KEY:"",WEB_PUSH_VAPID_PRIVATE_KEY:"",WEB_PUSH_CONTACT:"",
  GEOLOCATION_EXTERNAL_ENABLED:"false",GEOLOCATION_TRUST_PROXY:"false",GEOAPIFY_API_KEY:"",
- SEED_DEMO_PASSWORD:"IsolatedBrowserFixture#2026",NEXT_TELEMETRY_DISABLED:"1",
+ SEED_DEMO_PASSWORD:"IsolatedBrowserFixture#2026",NEXT_TELEMETRY_DISABLED:"1",WARKOST_BUILD_SHA:sha,
  WARKOST_MIDTRANS_FIXTURE_SETTLEMENT_FILE:path.join(root,"settlement-control.txt")};
 fs.writeFileSync(env.WARKOST_MIDTRANS_FIXTURE_SETTLEMENT_FILE,"");
 const seed=spawnSync(process.execPath,["scripts/seed.mjs"],{env:{...env,NODE_ENV:"test"},encoding:"utf8",windowsHide:true});

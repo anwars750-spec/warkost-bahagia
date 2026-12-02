@@ -20,6 +20,19 @@ Read-only VPS evidence 2026-12-02T12:43–12:45Z:
 
 ## Existing application inventory — preserve all modules
 
+### Acceleration evidence, 2 December (successor to preparation SHA3eaaaba)
+
+- Latest existing checkpoint `PR17-iebgeaiu` is also present in the operator's private D-drive quarantine. Read-only SQL metadata inspection proves47tables and ledger001–037 with all candidate checksums matching;038 absent. The dump includes CREATE DATABASE/USE of its source schema. A restore must therefore use a separately attested EMPTY INSTANCE, not merely select a different schema on an active instance. No restore/migration was executed.
+- Historical `CP037-rhp65k7h` parity receipt was found offhost and matches both stored archive hashes:45tables/713rows, DDL/all-row/media parity PASS on25November. It explicitly holds037 and says external writer coverage not fully proven. This closes the historical receipt search, not the latest post037 clone→038 gate. Do not repeat the old16November search.
+- Manager public menu mapping agrees exactly with the approved17-product snapshot for names, prices and original media paths. Three excluded products remain empty/demo and the sole banner is demo. No product/stock import or active-data edits were performed. Public menu GET invokes an idempotent initial-banner writer, so it must not be used again as a supposedly pure read-only probe against staging.
+- Original approved business photo is preserved byte-for-byte in `public/warkost-business-location.webp`. Public contact uses the approved business number and only a dedicated public menu field; Owner settings remain protected. No price/radius/fee calculation changed.
+- Proven media gap corrected locally: previously a guessed upload URL exposed an unpublished/private proof without ownership checks. Only explicitly published nonproof catalog/banner images are now public; unpublished previews/proofs require a real authorized session and private/no-store caching. Public product media stays anonymous. Regression tests cover role/ownership/header spoofing.
+- Production reads cannot synthesize the demo banner. An empty approved banner list renders no invented fallback. Full application components and layout are retained.
+- Versioned `ops/production-prelaunch` proposals and CI-only Linux packaging include compiled source identity, file checksums and runtime fail-closed assertions. They are not installed. Private SSH keys, database snapshots and runtime secrets are never CI inputs.
+- Final test receipts must state the successor Git HEAD;3eaaaba's122/124 run is not a PASS for this successor. Local adjustments address the observed8second map deadline versus5second test timeout and the two-login role journey budget; business assertions remain.
+
+Execution approvals, STOP conditions and rollback sequence: `ops/production-prelaunch/README.md`. No push, active database write, migration, service start or routing change is implied by this preparation.
+
 | Area | Existing implementation | Release evidence/remaining gate |
 |---|---|---|
 | Customer, public menu, banners, categories, products, cart, account/OTP | app/page.js, CustomerStorefront and Customer* components; catalog/customer/auth APIs | Parent six-role browser receipt; retest same final source after safety change. Public menu must use Owner-approved Manager content, never scripts/seed.mjs. |
