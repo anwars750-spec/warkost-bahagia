@@ -81,7 +81,17 @@ const snippet = fs
   .replaceAll("127.0.0.1:3003", `127.0.0.1:${upstream.address().port}`);
 fs.writeFileSync(
   root + "/nginx.conf",
-  `pid ${root}/nginx.pid;\nerror_log ${root}/error.log;\nevents {}\nhttp { ${snippet} }`,
+  // Redirect distro defaults too: redirect-only server blocks inherit the HTTP
+  // access log, and a non-root fixture must never need /var/log or /var/lib.
+  `pid ${root}/nginx.pid;\nerror_log ${root}/error.log;\nevents {}\nhttp {
+    access_log ${root}/access.log;
+    client_body_temp_path ${root}/client-body;
+    proxy_temp_path ${root}/proxy-temp;
+    fastcgi_temp_path ${root}/fastcgi-temp;
+    uwsgi_temp_path ${root}/uwsgi-temp;
+    scgi_temp_path ${root}/scgi-temp;
+    ${snippet}
+  }`,
 );
 const args = ["-p", root, "-c", root + "/nginx.conf"];
 execFileSync("nginx", [...args, "-t"], { stdio: "pipe" });
