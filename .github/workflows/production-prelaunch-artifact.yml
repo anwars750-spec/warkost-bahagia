@@ -46,10 +46,27 @@ jobs:
           RELEASE_FIXTURE_MYSQL_URL: mysql://root:synthetic-release-only@127.0.0.1:3306/warkost_release_ci
       - id: build
         run: npm run build -- --webpack
+      - name: Proposed proxy TLS, routing and unbuffered SSE (disposable CI only)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx age
+          node scripts/verify-prelaunch-nginx.mjs
       - id: browsers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npx playwright install --with-deps chromium webkit
       - name: Full six-role desktop/mobile/iPhone regression (fresh fixture, no retries)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: node scripts/run-release-regression.mjs
+      - name: Retain immediate full-regression diagnostic receipt
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: full-regression-receipts-${{ github.sha }}
+          path: .uat/release-regression-*/receipt.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Repeat unstable and critical operational journeys (no retries)
         if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: node scripts/run-release-regression.mjs --workers=1 --retries=0 --repeat-each=3 --grep='kitchen dan owner memiliki area terpisah|Checkout remains usable on map failure|Admin existing controls retain|OP-UAT-02 QRIS'
@@ -59,12 +76,6 @@ jobs:
       - name: Provider browser fixtures (no Midtrans network)
         if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: node scripts/run-midtrans-browser-uat.mjs
-      - name: Proposed proxy TLS, routing and unbuffered SSE (disposable CI only)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y nginx age
-          node scripts/verify-prelaunch-nginx.mjs
       - name: Create Linux runtime package after successful gates
         env:
           RELEASE_PACKAGE_DIRECTORY: ${{ runner.temp }}/warkost-full-app-${{ github.sha }}

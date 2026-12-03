@@ -537,9 +537,19 @@ test("real isolated registration, mail invocation, OTP activation, legacy Custom
       .run(Date.now() - 61_000, result.challengeId);
     await page.clock.install();
     await page.clock.fastForward(61_000);
-    await page
-      .getByRole("button", { name: "Kirim Ulang Kode", exact: true })
-      .click();
+    // The development outbox is written before the POST acknowledgement. Read
+    // only after that acknowledgement, not while a resend can truncate the file.
+    const [resent] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/api/otp-resend") &&
+          response.request().method() === "POST",
+      ),
+      page
+        .getByRole("button", { name: "Kirim Ulang Kode", exact: true })
+        .click(),
+    ]);
+    expect(resent.status()).toBe(200);
     await expect.poll(() => mail().length).toBe(2);
     await page.locator('[name="code"]').fill(code());
     const [verified] = await Promise.all([
