@@ -934,7 +934,16 @@ test("OP-UAT-02 QRIS simulasi customer ke admin ke driver memberi poin", async (
   await expect(
     page.getByRole("radio", { name: /BANK_TRANSFER|Transfer Bank/ }),
   ).toHaveCount(0);
-  await page.getByRole("radio", { name: /^QRIS/ }).check();
+  const qris = page.getByRole("radio", { name: /^QRIS/ });
+  const qrisCard = page
+    .locator("label.payment-method-option")
+    .filter({ has: qris });
+  await expect(qrisCard).toHaveCount(1);
+  // The native radio intentionally has pointer-events:none. Exercise the
+  // visible label used by Customers, then prove both native and React state.
+  await qrisCard.click();
+  await expect(qris).toBeChecked();
+  await expect(qrisCard).toHaveClass(/selected/);
   const [created] = await Promise.all([
     page.waitForResponse(
       (r) =>
