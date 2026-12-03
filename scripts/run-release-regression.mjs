@@ -149,13 +149,52 @@ try {
     execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim() ===
       sha;
   receipt.selectors = selectors;
+  // A trailing log excerpt can omit the actual failing action. Retain bounded,
+  // sanitized failure blocks from this synthetic fixture, never server logs or
+  // request bodies/traces. This keeps a failed gate diagnosable without retries.
+  const browserLog = fs.readFileSync(path.join(root, "browser.log"), "utf8");
+  receipt.failureDetails = [];
+  if (code !== 0) {
+    const lines = browserLog
+      .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
+      .split(/\r?\n/);
+    const starts = lines.flatMap((line, index) =>
+      /^\s+\d+\) \[/.test(line) ? [index] : [],
+    );
+    const redact = (text) => {
+      for (const name of [
+        "SESSION_SECRET",
+        "OTP_SECRET",
+        "PAYMENT_WEBHOOK_SECRET",
+        "SEED_DEMO_PASSWORD",
+      ])
+        if (env[name]) text = text.replaceAll(env[name], "[redacted]");
+      return text
+        .replace(/wb_session=[^;\s]+/gi, "wb_session=[redacted]")
+        .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
+        .replace(/\b[a-f0-9]{64,128}\b/gi, "[digest-redacted]")
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[fixture-email]");
+    };
+    receipt.failureDetails = starts.slice(0, 10).map((index) => {
+      const block = lines.slice(index, index + 55);
+      const attachment = block.findIndex((line) =>
+        line.includes("attachment #"),
+      );
+      return redact(
+        block.slice(0, attachment < 0 ? block.length : attachment).join("\n"),
+      ).slice(0, 4000);
+    });
+    console.log(
+      JSON.stringify({
+        syntheticFixtureFailureDetails: receipt.failureDetails,
+      }),
+    );
+  }
   fs.writeFileSync(
     path.join(root, "receipt.json"),
     JSON.stringify(receipt, null, 2),
   );
-  console.log(
-    fs.readFileSync(path.join(root, "browser.log"), "utf8").slice(-5000),
-  );
+  console.log(browserLog.slice(-5000));
   console.log(
     JSON.stringify({ receipt: path.join(root, "receipt.json"), ...receipt }),
   );

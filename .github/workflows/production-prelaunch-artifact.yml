@@ -44,17 +44,23 @@ jobs:
         run: node scripts/verify-release-media-mysql.mjs
         env:
           RELEASE_FIXTURE_MYSQL_URL: mysql://root:synthetic-release-only@127.0.0.1:3306/warkost_release_ci
-      - run: npm run build -- --webpack
-      - run: npx playwright install --with-deps chromium webkit
+      - id: build
+        run: npm run build -- --webpack
+      - id: browsers
+        run: npx playwright install --with-deps chromium webkit
       - name: Full six-role desktop/mobile/iPhone regression (fresh fixture, no retries)
         run: node scripts/run-release-regression.mjs
-      - name: Repeat the two previously unstable journeys (unchanged business assertions)
-        run: node scripts/run-release-regression.mjs --workers=1 --retries=0 --repeat-each=3 --grep='kitchen dan owner memiliki area terpisah|Checkout remains usable on map failure|Admin existing controls retain'
+      - name: Repeat unstable and critical operational journeys (no retries)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: node scripts/run-release-regression.mjs --workers=1 --retries=0 --repeat-each=3 --grep='kitchen dan owner memiliki area terpisah|Checkout remains usable on map failure|Admin existing controls retain|OP-UAT-02 QRIS'
       - name: Actual HTTP prelaunch/role/media/bypass controls (synthetic local fixture)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: node scripts/run-prelaunch-browser-uat.mjs
       - name: Provider browser fixtures (no Midtrans network)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: node scripts/run-midtrans-browser-uat.mjs
       - name: Proposed proxy TLS, routing and unbuffered SSE (disposable CI only)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y nginx age
