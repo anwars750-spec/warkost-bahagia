@@ -79,7 +79,12 @@ async function signIn(page, email) {
   // Secure only at this isolated HTTP transport boundary BEFORE React mounts
   // staff requests, rather than creating a post-login unauthenticated gap.
   const loginTransport = async (route) => {
-    const upstream = await route.fetch();
+    // This loopback-only cookie bridge must not reuse an idle upstream socket.
+    // A transport failure still fails the test; never retry a login POST.
+    const upstream = await route.fetch({
+      headers: { ...route.request().headers(), connection: "close" },
+      maxRetries: 0,
+    });
     const headers = { ...upstream.headers() };
     if (headers["set-cookie"])
       headers["set-cookie"] = headers["set-cookie"].replace(

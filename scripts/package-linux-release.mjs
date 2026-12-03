@@ -42,8 +42,20 @@ if (
   fs.existsSync(output)
 )
   throw Error("Require fresh runner-private output path");
-if (fs.existsSync("node_modules/@playwright/test"))
-  throw Error("Prune dev dependencies after tests before packaging");
+// Next declares @playwright/test as an optional peer. npm may retain it as
+// devOptional after a successful --omit=dev prune; its presence alone does not
+// prove that development dependencies leaked. Check every dev-only lock entry.
+const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+const developmentLeaks = Object.entries(lock.packages || {})
+  .filter(([name, meta]) => meta.dev === true && fs.existsSync(name))
+  .map(([name]) => name);
+if (developmentLeaks.length)
+  throw Error("Unpruned development dependencies: " + developmentLeaks.join(", "));
+const runtimePackage = JSON.parse(fs.readFileSync("package.json", "utf8"));
+for (const name of Object.keys(runtimePackage.dependencies || {})) {
+  if (!fs.existsSync(path.join("node_modules", name, "package.json")))
+    throw Error("Missing runtime dependency: " + name);
+}
 fs.mkdirSync(output, { recursive: true, mode: 0o700 });
 const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .split("\0")
