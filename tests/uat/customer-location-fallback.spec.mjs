@@ -631,12 +631,13 @@ test("Checkout remains usable on map failure and retry reloads the local asset",
 }, info) => {
   const origin = new URL(baseURL).origin;
   await customer(page, origin);
-  const savedDetail = "Jl. Fallback Tanpa Peta " + info.project.name;
+  const fixtureIdentity = info.project.name + "-" + info.repeatEachIndex;
+  const savedDetail = "Jl. Fallback Tanpa Peta " + fixtureIdentity;
   const id = await addAddress(page, origin, savedDetail);
   const other = await addAddress(
     page,
     origin,
-    "Jl. Sebelum Fallback " + info.project.name,
+    "Jl. Sebelum Fallback " + fixtureIdentity,
   );
   let blocked = true;
   let loads = 0;
@@ -661,8 +662,10 @@ test("Checkout remains usable on map failure and retry reloads the local asset",
     dialog.getByRole("button", { name: "Coba muat peta lagi" }),
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath("picker-fallback.png") });
+  const savedAddress = dialog.getByRole("button", { name: new RegExp(savedDetail) });
+  await expect(savedAddress).toHaveCount(1);
   const savedQuote = postResponse(page, "/api/delivery/quote");
-  await dialog.getByRole("button", { name: new RegExp(savedDetail) }).click();
+  await savedAddress.click();
   expect((await (await savedQuote).json()).available).toBe(true);
   await expect(select).toHaveValue(String(id));
 

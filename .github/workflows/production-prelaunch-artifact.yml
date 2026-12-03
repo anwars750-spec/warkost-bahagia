@@ -88,5 +88,6 @@ jobs:
         with:
           name: prelaunch-test-receipts-${{ github.sha }}
           path: .uat/**/receipt.json
-          if-no-files-found: ignore
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14
