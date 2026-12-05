@@ -1,3 +1,5 @@
+import {completeHotfixAudit} from './ui-hotfix-audit-contract.mjs';
+import {createHash} from 'node:crypto';
 import {chromium,webkit,devices} from '@playwright/test';import fs from 'node:fs';import path from 'node:path';
 const base=process.env.UI001_BASE_URL,phase=process.env.UI001_PHASE||'verification',outdir=path.resolve(process.env.UI001_OUTPUT_DIRECTORY||('.uat/ui001/'+phase));if(!base)throw Error('UI001_BASE_URL_REQUIRED');if(!/^https:\/\/warkostbahagia\.com$|^http:\/\/127\.0\.0\.1:\d+$/.test(base))throw Error('APPROVED_AUDIT_ORIGIN_REQUIRED');fs.mkdirSync(outdir,{recursive:true});
 const receipt={recordedUTC:new Date().toISOString(),baseURL:base,phase,profiles:[],credentialInput:false,mutatingRequestsAllowed:0,physicalDevices:'NOT_TESTED'};
@@ -12,8 +14,13 @@ for(const profile of profiles){let browser;const result={name:profile.name,views
   result.iconHeadLinks=await page.locator('link[rel]').evaluateAll(links=>links.filter(l=>l.rel.includes('icon')).map(l=>({rel:l.rel,path:new URL(l.href).pathname,sizes:l.sizes.value,type:l.type})));
   for(const [rel,url,size] of [['icon','/favicon.ico','any'],['icon','/favicon-32x32.png','32x32'],['apple-touch-icon','/apple-touch-icon.png','180x180']])if(!result.iconHeadLinks.some(l=>l.rel===rel&&l.path===url&&l.sizes===size))throw Error('OFFICIAL_ICON_HEAD_LINK_MISSING');
   result.iconHTTP=[];
-  for(const url of ['/favicon.ico','/favicon-32x32.png','/apple-touch-icon.png','/push-icon-192.png','/push-icon-512.png']){const r=await context.request.get(base+url);result.iconHTTP.push({path:url,status:r.status(),contentType:r.headers()['content-type']});if(r.status()!==200||!r.headers()['content-type']?.startsWith('image/'))throw Error('OFFICIAL_ICON_HTTP_OR_MIME_FAILED');}
-  result.iconDecode=await page.evaluate(async()=>{const specs=[['/favicon.ico',0],['/favicon-32x32.png',32],['/apple-touch-icon.png',180],['/push-icon-192.png',192],['/push-icon-512.png',512]],out=[];for(const [url,size] of specs){const image=new Image();image.src=url;try{await image.decode();out.push({url,width:image.naturalWidth,height:image.naturalHeight,pass:image.naturalWidth>0&&(!size||(image.naturalWidth===size&&image.naturalHeight===size))});}catch{out.push({url,pass:false});}}return out;});
+  for(const url of ['/favicon.ico','/favicon-32x32.png','/apple-touch-icon.png','/push-icon-192.png','/push-icon-512.png']){const r=await context.request.get(base+url),bytes=await r.body();result.iconHTTP.push({path:url,status:r.status(),contentType:r.headers()['content-type'],bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});if(r.status()!==200||!r.headers()['content-type']?.startsWith('image/'))throw Error('OFFICIAL_ICON_HTTP_OR_MIME_FAILED');}
+  // Playwright aborts exact /favicon.ico requests before route handlers (coreBundle requestStarted).
+  // Query the same static file for browser decode; independently prove exact bytes match the canonical URL.
+  const faviconProbe=await context.request.get(base+'/favicon.ico?ui-hotfix-verify=1');
+  result.faviconProbe={status:faviconProbe.status(),sha256:createHash('sha256').update(await faviconProbe.body()).digest('hex')};
+  if(result.faviconProbe.status!==200||result.faviconProbe.sha256!==result.iconHTTP[0].sha256)throw Error('FAVICON_BROWSER_PROBE_BYTES_DIFFER');
+  result.iconDecode=await page.evaluate(async()=>{const specs=[['/favicon.ico?ui-hotfix-verify=1',0],['/favicon-32x32.png',32],['/apple-touch-icon.png',180],['/push-icon-192.png',192],['/push-icon-512.png',512]],out=[];for(const [url,size] of specs){const image=new Image();image.src=url;try{await image.decode();out.push({url,width:image.naturalWidth,height:image.naturalHeight,pass:image.naturalWidth>0&&(!size||(image.naturalWidth===size&&image.naturalHeight===size))});}catch{out.push({url,pass:false});}}return out;});
   if(result.iconDecode.some(i=>!i.pass))throw Error('OFFICIAL_ICON_BROWSER_DECODE_FAILED');
   const pwa=await (await context.request.get(base+'/manifest.webmanifest')).json();result.pwaIcons=pwa.icons;
   if(![192,512].every(n=>pwa.icons.some(i=>i.src==='/push-icon-'+n+'.png'&&i.sizes===n+'x'+n&&i.type==='image/png')))throw Error('OFFICIAL_PWA_MANIFEST_ICON_MISMATCH');
@@ -37,6 +44,6 @@ for(const profile of profiles){let browser;const result={name:profile.name,views
 }
 receipt.uniqueBrokenSources=[...new Set(receipt.profiles.flatMap(p=>p.views.flatMap(v=>v.broken.map(i=>{const u=new URL(i.src,base);return u.pathname==='/_next/image'?u.searchParams.get('url'):u.pathname;}))))];
 receipt.publicBrokenImageCount=receipt.uniqueBrokenSources.length;receipt.status=receipt.profiles.every(p=>p.status==='COMPLETED')?'COMPLETED_PUBLIC_VISUAL_AUDIT':'AUDIT_INCOMPLETE';
-if(phase!=='before-production'&&receipt.publicBrokenImageCount===0&&receipt.profiles.every(p=>p.views.every(v=>!v.horizontalOverflow)&&!p.blockedMutations.length&&!p.externalRequests.length))receipt.status='PASS_ZERO_BROKEN_PUBLIC_VISUAL_ASSETS';
+if(phase!=='before-production'&&completeHotfixAudit(receipt,process.env.UI001_RELEASE_SHA))receipt.status='PASS_ZERO_BROKEN_PUBLIC_VISUAL_ASSETS';
 fs.writeFileSync(path.join(outdir,'receipt.json'),JSON.stringify(receipt,null,2));console.log(JSON.stringify({status:receipt.status,phase,baseURL:base,publicBrokenImageCount:receipt.publicBrokenImageCount,uniqueBrokenSources:receipt.uniqueBrokenSources,profiles:receipt.profiles.map(p=>({name:p.name,status:p.status,views:p.views.map(v=>({mode:v.mode,broken:v.broken.length,overflow:v.horizontalOverflow})),failedImageResponses:p.network.filter(n=>n.status>=400)}))}));
 if(receipt.status==='AUDIT_INCOMPLETE'||(phase!=='before-production'&&receipt.status!=='PASS_ZERO_BROKEN_PUBLIC_VISUAL_ASSETS'))process.exitCode=1;
