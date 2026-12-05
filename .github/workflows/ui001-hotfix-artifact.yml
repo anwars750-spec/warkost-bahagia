@@ -19,7 +19,6 @@ jobs:
       GEOLOCATION_EXTERNAL_ENABLED: "false"
       GEOLOCATION_TRUST_PROXY: "false"
       WARKOST_BUILD_SHA: ${{ github.sha }}
-      RELEASE_PACKAGE_DIRECTORY: ${{ runner.temp }}/warkost-ui001-${{ github.sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,6 +27,8 @@ jobs:
         with:
           node-version: "24.22.2"
           cache: npm
+      - name: Resolve private artifact path on runner
+        run: echo "RELEASE_PACKAGE_DIRECTORY=$RUNNER_TEMP/warkost-ui001-$GITHUB_SHA" >> "$GITHUB_ENV"
       - run: npm ci
       - run: node --test tests/public-auth-assets.test.mjs
       - run: npm run build -- --webpack
