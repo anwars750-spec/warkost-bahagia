@@ -1,0 +1,66 @@
+name: UI-001 targeted Linux artifact (NO DEPLOY)
+on:
+  push:
+    branches: [codex/production-hotfix-ui-001]
+permissions:
+  contents: read
+concurrency:
+  group: ui001-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  targeted-build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: ""
+      MIDTRANS_TRANSPORT_ENABLED: "false"
+      MIDTRANS_PRODUCTION_ENABLED: "false"
+      GEOLOCATION_EXTERNAL_ENABLED: "false"
+      GEOLOCATION_TRUST_PROXY: "false"
+      WARKOST_BUILD_SHA: ${{ github.sha }}
+      RELEASE_PACKAGE_DIRECTORY: ${{ runner.temp }}/warkost-ui001-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/public-auth-assets.test.mjs
+      - run: npm run build -- --webpack
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/run-ui001-auth-assets.mjs
+      - name: Package exact Linux runtime and assert auth assets in real manifest
+        run: |
+          npm prune --omit=dev --ignore-scripts --package-lock=false
+          node scripts/package-linux-release.mjs
+          node scripts/check-public-auth-assets.mjs "$RELEASE_PACKAGE_DIRECTORY"
+      - name: Encrypt artifact to existing operator public recipient
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          test "$(ssh-keygen -lf .github/warkost-artifact-recipient.pub | awk '{print $2}')" = 'SHA256:5/6gzmdY+VH0SaA9+cgXg/JpLLWgtQ1qjfiu+u3NCnM'
+          age -R .github/warkost-artifact-recipient.pub -o "$RELEASE_PACKAGE_DIRECTORY.tar.gz.age" "$RELEASE_PACKAGE_DIRECTORY.tar.gz"
+          sha256sum "$RELEASE_PACKAGE_DIRECTORY.tar.gz.age" > "$RELEASE_PACKAGE_DIRECTORY.tar.gz.age.sha256"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ui001-linux-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/*.tar.gz.age
+            ${{ runner.temp }}/*.tar.gz.age.sha256
+            ${{ runner.temp }}/*.tar.gz.receipt.json
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ui001-targeted-evidence-${{ github.sha }}
+          path: |
+            .uat/ui001/**/receipt.json
+            .uat/ui001/**/browser/*.png
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn

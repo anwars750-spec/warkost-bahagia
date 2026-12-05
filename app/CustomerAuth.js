@@ -126,7 +126,7 @@ export default function CustomerAuth({
         </div>
         <div className="auth-story-visual">
           <Image
-            src="/demo/promo-warkost.webp"
+            src="/warkost-auth-story.webp"
             alt="Menu makanan dan minuman Warkost Bahagia"
             fill
             sizes="(max-width: 760px) 100vw, 34vw"
