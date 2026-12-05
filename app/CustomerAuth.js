@@ -228,7 +228,7 @@ export default function CustomerAuth({
                 name="identifier"
                 required
                 autoComplete="username"
-                placeholder="customer@warkost.local"
+                placeholder="Masukkan email atau nomor HP"
               />
             </label>
             <label>

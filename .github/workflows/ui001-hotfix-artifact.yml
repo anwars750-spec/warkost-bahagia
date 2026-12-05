@@ -30,7 +30,7 @@ jobs:
       - name: Resolve private artifact path on runner
         run: echo "RELEASE_PACKAGE_DIRECTORY=$RUNNER_TEMP/warkost-ui001-$GITHUB_SHA" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: node --test tests/public-auth-assets.test.mjs
+      - run: node --test tests/public-auth-assets.test.mjs tests/brand-icon-assets.test.mjs
       - run: npm run build -- --webpack
       - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/run-ui001-auth-assets.mjs
@@ -39,6 +39,7 @@ jobs:
           npm prune --omit=dev --ignore-scripts --package-lock=false
           node scripts/package-linux-release.mjs
           node scripts/check-public-auth-assets.mjs "$RELEASE_PACKAGE_DIRECTORY"
+          node scripts/brand-icon-assets.mjs "$RELEASE_PACKAGE_DIRECTORY"
       - name: Encrypt artifact to existing operator public recipient
         run: |
           sudo apt-get update -qq
