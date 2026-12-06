@@ -1991,7 +1991,7 @@ export default function App() {
                       role={outOfStock ? undefined : "button"}
                       tabIndex={outOfStock ? -1 : 0}
                       aria-disabled={outOfStock || undefined}
-                      aria-label={`${p.name}. ${productPriceLabel(p, money)}. ${outOfStock ? "Stok habis" : role === "CUSTOMER" ? "Ketuk untuk menambah ke keranjang" : "Ketuk untuk masuk dan memesan"}`}
+                      aria-label={`${p.name}. ${productPriceLabel(p, money)}. ${outOfStock ? "Habis" : role === "CUSTOMER" ? "Ketuk untuk menambah ke keranjang" : "Ketuk untuk masuk dan memesan"}`}
                       onClick={(event) => activateProductCard(event, p)}
                       onKeyDown={(event) => productCardKeyDown(event, p)}
                     >
@@ -2032,13 +2032,6 @@ export default function App() {
                         <div className="product-foot">
                           <span className="product-price-stack">
                             <strong>{money(p.price)}</strong>
-                            <small className={outOfStock ? "customer-stock-out-text" : ""}>
-                              {Number(p.unlimited_stock) === 1
-                                ? "Stok tanpa batas"
-                                : outOfStock
-                                  ? "Stok habis"
-                                  : `Stok ${formatStockQuantity(p.available_quantity, p.stock_unit)}`}
-                            </small>
                             {p.stock_unit === "GRAM" && (
                               <small>
                                 Minimal{" "}
