@@ -1,7 +1,7 @@
 name: Customer UI targeted Linux artifact (NO DEPLOY)
 on:
   push:
-    branches: [codex/production-hotfix-ui-001, codex/production-hotfix-ui-005]
+    branches: [codex/production-hotfix-ui-001, codex/production-hotfix-ui-005, codex/security-next-16-4-5]
 permissions:
   contents: read
 concurrency:
@@ -31,7 +31,13 @@ jobs:
       - name: Resolve private artifact path on runner
         run: echo "RELEASE_PACKAGE_DIRECTORY=$RUNNER_TEMP/warkost-ui001-$GITHUB_SHA" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: node --test tests/public-auth-assets.test.mjs tests/brand-icon-assets.test.mjs tests/ui-hotfix-audit-contract.test.mjs tests/customer-stock-visibility.test.mjs tests/customer-sold-out-guard.test.mjs tests/unlimited-stock-v1.test.mjs tests/customer-cart-ux-v2.test.mjs tests/catalog.test.mjs
+      - name: Unit regression for the exact candidate
+        run: |
+          if [ "$GITHUB_REF_NAME" = "codex/security-next-16-4-5" ]; then
+            npm test
+          else
+            node --test tests/public-auth-assets.test.mjs tests/brand-icon-assets.test.mjs tests/ui-hotfix-audit-contract.test.mjs tests/customer-stock-visibility.test.mjs tests/customer-sold-out-guard.test.mjs tests/unlimited-stock-v1.test.mjs tests/customer-cart-ux-v2.test.mjs tests/catalog.test.mjs
+          fi
       - run: npm run build -- --webpack
       - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/run-ui001-auth-assets.mjs
