@@ -73,7 +73,7 @@ for(const profile of profiles){
    result.views.push({mode,noStockLabels:true,soldOutDisabled:true,imagesBroken:broken,horizontalOverflow:false,products:snapshots});
   }
   publicContract(await (await context.request.get(base+'/api/menu')).json());
-  for(const ep of ['inventory','stock'])assert.equal((await context.request.get(base+'/api/'+ep)).status(),403);
+  for(const ep of ['inventory','stock'])assert.equal((await context.request.get(base+'/api/'+ep)).status(),401);
   await inspect('guest');
   // Existing guest order CTA still opens login.
   await card(9001).locator('.guest-product-cta').click();await page.locator('[data-auth-mode="login"]').waitFor();
