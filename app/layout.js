@@ -1,3 +1,4 @@
+import { brandIconURL } from "../lib/brand-icons.mjs";
 import "./push-notifications.css";
 import "./style.css";
 import "./admin-ui.css";
@@ -149,10 +150,10 @@ export const metadata = {
   description: "Pesan makanan dan pantau pengantaran Warkost Bahagia",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any", type: "image/x-icon" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: brandIconURL("/favicon.ico"), sizes: "any", type: "image/x-icon" },
+      { url: brandIconURL("/favicon-32x32.png"), sizes: "32x32", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: brandIconURL("/apple-touch-icon.png"), sizes: "180x180", type: "image/png" }],
   },
 };
 

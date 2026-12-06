@@ -40,7 +40,7 @@ self.addEventListener("push", (event) => {
         return;
       await self.registration.showNotification("Warkost Bahagia", {
         body: data.body.slice(0, 180),
-        icon: "/push-icon-192.png",
+        icon: "/push-icon-192.png?v=wb-23816b28b8a7",
         tag:
           data.eventType === "CHAT_MESSAGE"
             ? `warkost:CHAT_MESSAGE:${data.conversationId}:${data.messageId}`

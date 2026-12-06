@@ -1,9 +1,14 @@
+import {createHash} from 'node:crypto';import {brandIconURL,BRAND_ICON_VERSION} from '../lib/brand-icons.mjs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import sharp from 'sharp';
 import {officialIcon,assertOriginalPixels,icoFrames,checkBrandAssets} from '../scripts/brand-icon-assets.mjs';
 const root=path.resolve(import.meta.dirname,'..');
-const officialIconBuffer=await officialIcon(32,true,root);
-test('favicon, Apple and existing PWA icons use the exact official artwork',async()=>{const files=await checkBrandAssets({root});assert.equal(files.length,6);});
+const officialIconBuffer=await officialIcon(32,false,root);
+test('favicon, Apple and PWA icons use only extracted original W and B artwork',async()=>{const files=await checkBrandAssets({root});assert.equal(files.length,7);});
 test('generic valid PNG cannot replace the official logo',async()=>{const generic=await sharp({create:{width:32,height:32,channels:3,background:'#fff'}}).png().toBuffer();await assert.rejects(()=>assertOriginalPixels(generic,officialIconBuffer,32),/BRAND_ICON/);});
-test('favicon ICO contains all native sizes of original artwork',async()=>{const frames=icoFrames(fs.readFileSync(path.join(root,'public/favicon.ico')));assert.deepEqual(frames.map(f=>f.size),[16,32,48,64]);for(const f of frames)await assertOriginalPixels(f.bytes,await officialIcon(f.size,true,root),f.size);});
+test('favicon ICO contains all native sizes of original artwork',async()=>{const frames=icoFrames(fs.readFileSync(path.join(root,'public/favicon.ico')));assert.deepEqual(frames.map(f=>f.size),[16,32,48,64]);for(const f of frames)await assertOriginalPixels(f.bytes,await officialIcon(f.size,false,root),f.size);});
 test('Apple home-screen icon is opaque 180px original logo',async()=>{const image=sharp(path.join(root,'public/apple-touch-icon.png')),metadata=await image.metadata();assert.equal(metadata.width,180);assert.equal(metadata.height,180);assert.equal(metadata.hasAlpha,false);});
 test('icons must be covered by the actual immutable artifact manifest',async()=>{const files=await checkBrandAssets({root});assert.deepEqual(await checkBrandAssets({root,manifest:{files}}),files);await assert.rejects(()=>checkBrandAssets({root,manifest:{files:files.filter(f=>!f.path.endsWith('favicon.ico'))}}),/NOT_IN_RELEASE_MANIFEST/);});
+
+test('favicon transparency and high-contrast original-letter shapes survive 16px and 32px',async()=>{for(const f of icoFrames(fs.readFileSync(path.join(root,'public/favicon.ico'))).slice(0,2)){const {data,info}=await sharp(f.bytes).ensureAlpha().raw().toBuffer({resolveWithObject:true});let light=0,dark=0,clear=0;for(let i=0;i<data.length;i+=4){if(data[i+3]===0)clear++;if(data[i+3]>128&&data[i]>200)light++;if(data[i+3]>128&&data[i]<55)dark++;assert.equal(data[i],data[i+1]);assert.equal(data[i],data[i+2]);}assert.ok(clear>info.width*2);assert.ok(light>12&&dark>12);assert.equal(data[3],0);}});
+
+test('icon cache identity matches real monogram and service worker does not cache pages',()=>{const hash=createHash('sha256').update(fs.readFileSync(path.join(root,'public/warkost-wb-monogram.png'))).digest('hex');assert.equal(BRAND_ICON_VERSION,'wb-'+hash.slice(0,12));const sw=fs.readFileSync(path.join(root,'public/sw.js'),'utf8');assert.ok(sw.includes(brandIconURL('/push-icon-192.png')));assert.doesNotMatch(sw,/addEventListener\(["']fetch["']|caches\.(open|match|put)/);});
