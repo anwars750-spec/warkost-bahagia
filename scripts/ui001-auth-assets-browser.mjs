@@ -31,7 +31,18 @@ for(const profile of profiles){let browser;const result={name:profile.name,views
   result.stage='guest-navigation-ready';await page.waitForSelector('.guest-login-nav',{timeout:20000});
   async function inspect(mode){
    result.stage=mode+':scroll-and-images';
-   for(let i=0;i<14;i++){const end=await page.evaluate(()=>{scrollBy(0,700);return scrollY+innerHeight>=document.documentElement.scrollHeight-20});await page.waitForTimeout(100);if(end)break;}
+   // Header readiness does not imply the async catalog has rendered. Native
+   // lazy images need an actual viewport visit, not scrollBy while smooth
+   // scrolling/layout is still changing (WebKit can otherwise never request one).
+   if(mode==='home')await page.locator('.customer-product').first().waitFor({timeout:20000});
+   const imagesToVisit=page.locator('img');
+   result.imagePreparation??=[];
+   for(let i=0;i<await imagesToVisit.count();i++){
+    const image=imagesToVisit.nth(i);
+    const state=await image.evaluate(i=>({loading:i.loading,complete:i.complete,width:i.naturalWidth,visible:!!(i.getClientRects().length&&i.getBoundingClientRect().width&&i.getBoundingClientRect().height)}));
+    result.imagePreparation.push({mode,...state});
+    if(state.visible)await image.scrollIntoViewIfNeeded({timeout:20000});
+   }
    result.stage=mode+':images-complete';await page.waitForFunction(()=>[...document.images].every(i=>i.complete),null,{timeout:20000});
    const images=await page.locator('img').evaluateAll(rows=>rows.map(i=>({src:new URL(i.currentSrc||i.src).pathname+new URL(i.currentSrc||i.src).search,alt:i.alt,width:i.naturalWidth,height:i.naturalHeight,complete:i.complete,visible:!!(i.getClientRects().length&&i.getBoundingClientRect().width&&i.getBoundingClientRect().height)})));
    const placeholders=await page.locator('input[placeholder]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('placeholder')));if(placeholders.some(p=>/warkost\.local|localhost|example\.com|test@|demo@/i.test(p)))throw Error('DEVELOPMENT_PLACEHOLDER_EXPOSED');
