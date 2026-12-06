@@ -64,6 +64,7 @@ jobs:
           path: |
             .uat/ui001/**/receipt.json
             .uat/ui001/**/browser/*.png
+            .uat/ui001/**/stock-browser/*.png
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn
