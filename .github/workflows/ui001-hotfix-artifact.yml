@@ -20,6 +20,7 @@ jobs:
       GEOLOCATION_TRUST_PROXY: "false"
       WARKOST_BUILD_SHA: ${{ github.sha }}
       UI005_STOCK_VISIBILITY_TEST: "1"
+      UI001_STABILITY_PASSES: ${{ github.ref_name == 'codex/security-next-16-4-5' && '2' || '1' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -71,6 +72,7 @@ jobs:
             .uat/ui001/**/receipt.json
             .uat/ui001/**/browser/*.png
             .uat/ui001/**/stock-browser/*.png
+            .uat/ui001/**/browser-stability/*.png
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn

@@ -25,6 +25,14 @@ try{
  let ready=false;for(let i=0;i<100;i++){if(server.exitCode!==null)throw Error('UI001_LOCAL_SERVER_EXITED');try{if((await fetch(env.BASE_URL+'/api/health/live')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,300));}if(!ready)throw Error('UI001_LOCAL_READY_TIMEOUT');
  const browser=spawnSync(process.execPath,['scripts/ui001-auth-assets-browser.mjs'],{env:{...env,UI001_BASE_URL:env.BASE_URL,UI001_PHASE:'after-local-candidate',UI001_OUTPUT_DIRECTORY:path.join(root,'browser'),UI001_RELEASE_SHA:sha},encoding:'utf8',windowsHide:true,timeout:240000});
  const auditFile=path.join(root,'browser/receipt.json'),audit=fs.existsSync(auditFile)?JSON.parse(fs.readFileSync(auditFile)):null;
+ // Stability validation is not a retry: the first pass must succeed, and any
+ // failure in either pass fails the candidate. Both receipts are retained.
+ const requireStability=process.env.UI001_STABILITY_PASSES==='2';let stability=null;
+ if(requireStability&&browser.status===0&&audit&&completeHotfixAudit(audit,sha)){
+  const check=spawnSync(process.execPath,['scripts/ui001-auth-assets-browser.mjs'],{env:{...env,UI001_BASE_URL:env.BASE_URL,UI001_PHASE:'after-local-stability',UI001_OUTPUT_DIRECTORY:path.join(root,'browser-stability'),UI001_RELEASE_SHA:sha},encoding:'utf8',windowsHide:true,timeout:240000});
+  const file=path.join(root,'browser-stability/receipt.json'),data=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):null;
+  stability={exitCode:check.status,status:check.status===0&&data&&completeHotfixAudit(data,sha)?'PASS':'FAIL',receipt:path.relative(process.cwd(),file)};
+ }
  let stockAudit=null,stockExit=null;
  if(includeStockVisibility){
   const stockBrowser=spawnSync(process.execPath,['scripts/ui005-stock-visibility-browser.mjs'],{env:{...env,UI005_BASE_URL:env.BASE_URL,UI005_OUTPUT_DIRECTORY:path.join(root,'stock-browser'),UI005_RELEASE_SHA:sha,UI005_FIXTURE_PASSWORD:env.SEED_DEMO_PASSWORD},encoding:'utf8',windowsHide:true,timeout:300000});
@@ -37,6 +45,7 @@ try{
   result.stockVisibility={status:stockAudit?.status||'NOT_COMPLETED',browserExitCode:stockExit,profiles:stockAudit?.profiles,internalRoles:stockAudit?.internalRoles,allStockRowsUnchanged:stockBefore===stockState(),receipt:path.relative(process.cwd(),path.join(root,'stock-browser/receipt.json')),publicAvailableQuantity:'RETAINED_REQUIRED_EXISTING_CART_CAP_NO_RAW_OR_RESERVED_TOTALS'};
   if(stockExit!==0||stockAudit?.status!=='PASS_UI005_TARGETED_BROWSER_AND_HTTP'||stockBefore!==stockState())result.status='FAIL';
  }
+ if(requireStability){result.stability={requiredPasses:2,firstPass:browser.status===0&&audit&&completeHotfixAudit(audit,sha)?'PASS':'FAIL',secondPass:stability||{status:'NOT_RUN_FIRST_PASS_FAILED'}};if(!stability||stability.status!=='PASS')result.status='FAIL';}
  if(result.status!=='PASS')process.exitCode=1;
 }finally{
  if(server.exitCode===null){const ended=once(server,'exit');server.kill();await ended;}
