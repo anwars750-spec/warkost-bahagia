@@ -513,3 +513,54 @@ test("exhausted geolocation quota leaves catalog, pickup and persisted paid orde
     before.n,
   );
 });
+
+test("production autocomplete route respects approval and ledger using a fake provider", async (t) => {
+  const { POST } = await import("../app/api/location/autocomplete/route.js");
+  const { GET } = await import("../app/api/owner-geo-usage/route.js");
+  const config = {
+    DEPLOYMENT_ENV: "production",
+    WARKOST_GEOAPIFY_APPROVED: "false",
+    GEOLOCATION_EXTERNAL_ENABLED: "true",
+    GEOLOCATION_TRUST_PROXY: "true",
+    GEOAPIFY_API_KEY: "fixture-provider-only",
+  };
+  const old = Object.fromEntries(Object.keys(config).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, config);
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    ++requests;
+    assert.equal(url.origin, "https://api.geoapify.com");
+    assert.equal(url.pathname, "/v1/geocode/autocomplete");
+    assert.equal(url.searchParams.get("filter"), "countrycode:id");
+    return Response.json({ results: [{ place_id: "fixture", country_code: "id",
+      formatted: "Lokasi publik sintetik, Sukabumi", lat: -6.9, lon: 106.9 }] });
+  });
+  try {
+    let res = await POST(request());
+    assert.equal(res.status, 503);
+    assert.equal(requests, 0);
+    assert.equal((await geoUsage()).estimatedCredits.reserved, 0);
+    process.env.WARKOST_GEOAPIFY_APPROVED = "true";
+    res = await POST(request());
+    assert.equal(res.status, 200);
+    const result = await res.json();
+    assert.equal(result.suggestions[0].placeId, "fixture");
+    assert.doesNotMatch(JSON.stringify(result), /fixture-provider-only/);
+    await POST(request());
+    assert.equal(requests, 1);
+    assert.equal((await geoUsage()).estimatedCredits.reserved, 1);
+    const metrics = await (await GET(request({ account: owner }))).json();
+    assert.equal(metrics.externalEnabled, true);
+    assert.equal(metrics.transportConfigured, true);
+    assert.doesNotMatch(JSON.stringify(metrics), /fixture-provider-only/);
+    process.env.GEOLOCATION_EXTERNAL_ENABLED = "false";
+    assert.equal((await POST(request())).status, 503);
+    assert.equal(requests, 1);
+  } finally {
+    t.mock.restoreAll();
+    for (const [k, v] of Object.entries(old)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});

@@ -296,3 +296,37 @@ test("enabling prelaunch preserves signed settlement/replay for an existing Sand
     (error) => error.status === 503,
   );
 });
+
+test("explicit Geoapify approval permits pre-launch search without enabling ordering or payment", () => {
+  const approved = {
+    DEPLOYMENT_ENV: "production",
+    WARKOST_RELEASE_MODE: "prelaunch",
+    CUSTOMER_ORDERING_ENABLED: "false",
+    MIDTRANS_TRANSPORT_ENABLED: "false",
+    MIDTRANS_PRODUCTION_ENABLED: "false",
+    PAYMENT_PROVIDER_MODE: "disabled",
+    DATABASE_URL: "mysql://fixture:fixture@127.0.0.1/fixture_only",
+    WARKOST_GEOAPIFY_APPROVED: "true",
+    GEOLOCATION_EXTERNAL_ENABLED: "true",
+    GEOLOCATION_TRUST_PROXY: "true",
+    GEOAPIFY_API_KEY: "fixture-only",
+    SESSION_SECRET: "fixture-session-secret-not-for-production",
+  };
+  assert.deepEqual(prelaunchConfigurationErrors(approved), []);
+  assert.equal(newCustomerOrdersEnabled(approved), false);
+  for (const [key, value] of [
+    ["GEOLOCATION_TRUST_PROXY", "false"],
+    ["GEOAPIFY_API_KEY", " "],
+    ["SESSION_SECRET", ""],
+    ["CUSTOMER_ORDERING_ENABLED", "true"],
+    ["MIDTRANS_TRANSPORT_ENABLED", "true"],
+    ["MIDTRANS_PRODUCTION_ENABLED", "true"],
+    ["PAYMENT_PROVIDER_MODE", "midtrans-production"],
+  ]) {
+    assert.ok(prelaunchConfigurationErrors({ ...approved, [key]: value })
+      .some((message) => message.startsWith(key)));
+  }
+  const off = { ...approved, GEOLOCATION_EXTERNAL_ENABLED: "false" };
+  assert.deepEqual(prelaunchConfigurationErrors(off), []);
+  assert.equal(newCustomerOrdersEnabled(off), false);
+});
