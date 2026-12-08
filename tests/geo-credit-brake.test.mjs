@@ -524,7 +524,9 @@ test("production autocomplete route respects approval and ledger using a fake pr
     GEOLOCATION_TRUST_PROXY: "true",
     GEOAPIFY_API_KEY: "fixture-provider-only",
   };
-  const old = Object.fromEntries(Object.keys(config).map((k) => [k, process.env[k]]));
+  const old = Object.fromEntries(
+    Object.keys(config).map((k) => [k, process.env[k]]),
+  );
   Object.assign(process.env, config);
   let requests = 0;
   t.mock.method(globalThis, "fetch", async (url) => {
@@ -532,8 +534,17 @@ test("production autocomplete route respects approval and ledger using a fake pr
     assert.equal(url.origin, "https://api.geoapify.com");
     assert.equal(url.pathname, "/v1/geocode/autocomplete");
     assert.equal(url.searchParams.get("filter"), "countrycode:id");
-    return Response.json({ results: [{ place_id: "fixture", country_code: "id",
-      formatted: "Lokasi publik sintetik, Sukabumi", lat: -6.9, lon: 106.9 }] });
+    return Response.json({
+      results: [
+        {
+          place_id: "fixture",
+          country_code: "id",
+          formatted: "Lokasi publik sintetik, Sukabumi",
+          lat: -6.9,
+          lon: 106.9,
+        },
+      ],
+    });
   });
   try {
     let res = await POST(request());
@@ -583,14 +594,75 @@ test("authenticated local hit uses no provider or ledger; miss and live remain g
   const json = { query: "SDN 1 Cidadap Goalpara", attemptId: randomUUID() };
   assert.equal((await handler(request({ account: null, json }))).status, 401);
   assert.equal((await handler(request({ account: owner, json }))).status, 403);
-  assert.equal((await handler(request({ json: { ...json, attemptId: "invalid" } }))).status, 400);
+  assert.equal(
+    (await handler(request({ json: { ...json, attemptId: "invalid" } })))
+      .status,
+    400,
+  );
   const match = await handler(request({ json }));
   assert.equal(match.status, 200);
   const { suggestions } = await match.json();
   assert.equal(suggestions.length, 1);
   assert.equal(suggestions[0].placeId, "local:sd-cidadap-1-limbangan");
-  assert.equal((await handler(request({ json: { ...json, query: "Goalpara Hills" } }))).status, 503);
-  assert.equal((await mock(transport, { ...pilot, DEPLOYMENT_ENV: "production" })(request({ json }))).status, 503);
+  const category = await handler(request({ json: { ...json, query: "SD" } }));
+  assert.equal(category.status, 200);
+  assert.equal((await category.json()).suggestions.length, 3);
+  const typedMiss = await handler(
+    request({
+      json: { ...json, query: "Goalpara Hills", lookupMode: "local-first" },
+    }),
+  );
+  assert.equal(typedMiss.status, 200);
+  assert.deepEqual(await typedMiss.json(), {
+    suggestions: [],
+    canSearchMaps: true,
+  });
+  assert.equal(
+    (
+      await handler(
+        request({
+          json: { ...json, query: "Goalpara Hills", lookupMode: "fallback" },
+        }),
+      )
+    ).status,
+    503,
+  );
+  assert.equal(
+    (
+      await mock(transport, { ...pilot, DEPLOYMENT_ENV: "production" })(
+        request({ json }),
+      )
+    ).status,
+    503,
+  );
   assert.equal(calls, 0);
   assert.equal((await geoUsage()).estimatedCredits.reserved, 0);
+});
+
+test("typing a miss in the pilot never reserves provider credit; explicit fallback can", async () => {
+  const pilotOn = {
+    ...enabled,
+    DEPLOYMENT_ENV: "local-landmark-uat",
+    WARKOST_LOCAL_LANDMARK_PILOT: "true",
+  };
+  let calls = 0;
+  const handler = mock(async () => {
+    calls++;
+    return empty();
+  }, pilotOn);
+  const json = { query: "Lokasi tanpa patokan", attemptId: randomUUID() };
+  assert.equal(
+    (await handler(request({ json: { ...json, lookupMode: "local-first" } })))
+      .status,
+    200,
+  );
+  assert.equal(calls, 0);
+  assert.equal((await geoUsage()).estimatedCredits.reserved, 0);
+  assert.equal(
+    (await handler(request({ json: { ...json, lookupMode: "fallback" } })))
+      .status,
+    200,
+  );
+  assert.equal(calls, 1);
+  assert.equal((await geoUsage()).estimatedCredits.reserved, 1);
 });

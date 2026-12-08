@@ -3,12 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import CustomerPinMap from "./CustomerPinMap";
 import {
+  isSchoolCategoryQuery,
   normalizeLocationQuery,
   SEARCH_DEBOUNCE_MS,
   SEARCH_MAX_LENGTH,
   SEARCH_RESULT_LIMIT,
   validLocationQuery,
 } from "../lib/location-search.mjs";
+import {
+  gpsCandidate,
+  gpsQuoteNeedsManualCheck,
+} from "../lib/location-gps.mjs";
 const ACCOUNT_PICKER_EVENT = "warkost:location-picker-open";
 
 function joinAddress(detail, extra) {
@@ -62,6 +67,8 @@ export default function CustomerLocationPickerUx({
   const [screen, setScreen] = useState("search");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
+  const [canSearchMaps, setCanSearchMaps] = useState(false);
+  const [mapsRequested, setMapsRequested] = useState(false);
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchCode, setSearchCode] = useState("");
   const [attemptId, setAttemptId] = useState("");
@@ -88,6 +95,7 @@ export default function CustomerLocationPickerUx({
 
   const normalizedQuery = normalizeLocationQuery(query);
   const validQuery = validLocationQuery(normalizedQuery);
+  const schoolQuery = isSchoolCategoryQuery(normalizedQuery);
   const latitude = selected?.latitude;
   const longitude = selected?.longitude;
   const pointKey =
@@ -117,8 +125,20 @@ export default function CustomerLocationPickerUx({
   const freeDelivery = currentQuote?.free_delivery === true;
   const distanceKm = currentQuote?.distance_km;
   const fee = currentQuote?.delivery_fee;
+  const gpsNeedsCheck = gpsQuoteNeedsManualCheck(
+    selected?.accuracyMeters,
+    currentQuote,
+  );
+
+  function changeQuery(value) {
+    setMapsRequested(false);
+    setCanSearchMaps(false);
+    setQuery(value);
+  }
 
   function startSession() {
+    setMapsRequested(false);
+    setCanSearchMaps(false);
     setAttemptId(globalThis.crypto?.randomUUID?.() || "");
     setSearchCode("");
     setSearchError("");
@@ -189,44 +209,63 @@ export default function CustomerLocationPickerUx({
     setSearchBusy(false);
     setSearchError("");
     setSearchCode("");
-    if (!validQuery || !attemptId) return;
+    setCanSearchMaps(false);
+    if ((!validQuery && !schoolQuery) || !attemptId) return;
 
     const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setSearchBusy(true);
-      try {
-        const response = await fetch("/api/location/autocomplete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: normalizedQuery, attemptId }),
-          signal: controller.signal,
-        });
-        const data = await response.json();
-        if (controller.signal.aborted) return;
-        if (!response.ok) {
-          setSearchCode(data.code || "UNAVAILABLE");
-          setSearchError(data.error || "Pencarian lokasi belum tersedia.");
-          return;
-        }
-        setResults(
-          Array.isArray(data.suggestions)
-            ? data.suggestions.slice(0, SEARCH_RESULT_LIMIT)
-            : [],
-        );
-      } catch {
-        if (!controller.signal.aborted)
-          setSearchError(
-            "Pencarian lokasi belum tersedia. Gunakan alamat tersimpan atau pilih titik di peta.",
+    const timer = window.setTimeout(
+      async () => {
+        setSearchBusy(true);
+        try {
+          const response = await fetch("/api/location/autocomplete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query: normalizedQuery,
+              attemptId,
+              lookupMode: mapsRequested ? "fallback" : "local-first",
+            }),
+            signal: controller.signal,
+          });
+          const data = await response.json();
+          if (controller.signal.aborted) return;
+          if (!response.ok) {
+            if (!validQuery) return;
+            setSearchCode(data.code || "UNAVAILABLE");
+            setSearchError(data.error || "Pencarian lokasi belum tersedia.");
+            return;
+          }
+          setCanSearchMaps(data.canSearchMaps === true);
+          setResults(
+            Array.isArray(data.suggestions)
+              ? data.suggestions.slice(0, SEARCH_RESULT_LIMIT)
+              : [],
           );
-      } finally {
-        if (!controller.signal.aborted) setSearchBusy(false);
-      }
-    }, SEARCH_DEBOUNCE_MS);
+        } catch {
+          if (!controller.signal.aborted && validQuery)
+            setSearchError(
+              "Pencarian lokasi belum tersedia. Gunakan alamat tersimpan atau pilih titik di peta.",
+            );
+        } finally {
+          if (!controller.signal.aborted) setSearchBusy(false);
+        }
+      },
+      mapsRequested ? 0 : schoolQuery ? 150 : SEARCH_DEBOUNCE_MS,
+    );
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [open, normalizedQuery, validQuery, attemptId, screen, attemptExhausted]);
+  }, [
+    open,
+    normalizedQuery,
+    validQuery,
+    schoolQuery,
+    mapsRequested,
+    attemptId,
+    screen,
+    attemptExhausted,
+  ]);
 
   useEffect(() => {
     if (!open || !pointKey || moving) {
@@ -290,7 +329,11 @@ export default function CustomerLocationPickerUx({
       setManualMode(true);
       setManualAddress(selected.address);
     }
-    setSelected((previous) => ({ ...previous, ...point }));
+    setSelected((previous) => ({
+      ...previous,
+      ...point,
+      accuracyMeters: null,
+    }));
   }
 
   function chooseSavedAddress(address) {
@@ -343,14 +386,21 @@ export default function CustomerLocationPickerUx({
     setLocationBusy(true);
     setLocationError("");
     geolocation.getCurrentPosition(
-      ({ coords }) => {
+      (position) => {
         if (requestId !== gpsRequest.current) return;
+        const point = gpsCandidate(position);
+        if (!point) {
+          setLocationBusy(false);
+          setLocationError(
+            "GPS belum cukup akurat. Aktifkan lokasi presisi, coba lagi, atau letakkan pin sendiri di peta.",
+          );
+          return;
+        }
         setSelected({
           placeId: "",
           name: "Lokasi perangkat",
           address: "",
-          latitude: coords.latitude,
-          longitude: coords.longitude,
+          ...point,
         });
         prepareManualAddress();
         setMoving(false);
@@ -368,12 +418,18 @@ export default function CustomerLocationPickerUx({
               : "Lokasi perangkat tidak dapat ditemukan. Periksa layanan lokasi perangkat atau pilih titik di peta.",
         );
       },
-      { enableHighAccuracy: true, timeout: 10000 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
     );
   }
 
   async function applyLocation() {
-    if (currentQuote?.available !== true || moving || savingRef.current) return;
+    if (
+      currentQuote?.available !== true ||
+      gpsNeedsCheck ||
+      moving ||
+      savingRef.current
+    )
+      return;
     const finalDetail = joinAddress(
       manualMode ? manualAddress : selected?.address,
       detail,
@@ -457,7 +513,7 @@ export default function CustomerLocationPickerUx({
                 <input
                   value={query}
                   maxLength={SEARCH_MAX_LENGTH}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => changeQuery(event.target.value)}
                   placeholder="Cari alamat, gedung, atau tempat..."
                   aria-label="Cari lokasi pengantaran"
                 />
@@ -465,7 +521,7 @@ export default function CustomerLocationPickerUx({
                   <button
                     type="button"
                     aria-label="Hapus pencarian"
-                    onClick={() => setQuery("")}
+                    onClick={() => changeQuery("")}
                   >
                     ×
                   </button>
@@ -560,12 +616,26 @@ export default function CustomerLocationPickerUx({
                   </button>
                 </div>
               )}
+              {Number.isFinite(selected?.accuracyMeters) && (
+                <p className="wloc-footnote">
+                  Perkiraan akurasi GPS: ±{selected.accuracyMeters} m. Cocokkan
+                  pin.
+                </p>
+              )}
+              {gpsNeedsCheck && (
+                <p className="wloc-alert" role="status">
+                  Titik GPS dekat batas ongkir atau pengantaran. Pilih titik
+                  tepatnya di peta sebelum melanjutkan.
+                </p>
+              )}
               {quoteError && <p className="wloc-alert">{quoteError}</p>}
             </section>
           )}
           {screen === "search" ? (
             <>
-              {(validQuery || attemptExhausted) && (
+              {(validQuery ||
+                (schoolQuery && results.length > 0) ||
+                attemptExhausted) && (
                 <section className="wloc-section">
                   <div className="wloc-section-title">
                     <span>HASIL PENCARIAN</span>
@@ -594,6 +664,15 @@ export default function CustomerLocationPickerUx({
                       </span>
                     </div>
                   )}
+                  {canSearchMaps && !searchBusy && results.length === 0 && (
+                    <button
+                      type="button"
+                      className="wloc-manual"
+                      onClick={() => setMapsRequested(true)}
+                    >
+                      Cari alamat di Maps
+                    </button>
+                  )}
                   <div className="wloc-results">
                     {results.slice(0, SEARCH_RESULT_LIMIT).map((item) => (
                       <button
@@ -615,23 +694,10 @@ export default function CustomerLocationPickerUx({
                   </div>
                   {results.some((item) => item.source === "local-landmark") ? (
                     <small>
-                      <span>Patokan lokal Warkost. Cocokkan pin sebelum digunakan.</span>
+                      <span>
+                        Patokan lokal Warkost. Cocokkan pin sebelum digunakan.
+                      </span>
                       {" · "}
-                      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-                        © OpenStreetMap contributors
-                      </a>
-                    </small>
-                  ) : results.length > 0 && (
-                    <small>
-                      Pencarian oleh{" "}
-                      <a
-                        href="https://www.geoapify.com/"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Geoapify
-                      </a>{" "}
-                      ·{" "}
                       <a
                         href="https://www.openstreetmap.org/copyright"
                         target="_blank"
@@ -640,6 +706,27 @@ export default function CustomerLocationPickerUx({
                         © OpenStreetMap contributors
                       </a>
                     </small>
+                  ) : (
+                    results.length > 0 && (
+                      <small>
+                        Pencarian oleh{" "}
+                        <a
+                          href="https://www.geoapify.com/"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Geoapify
+                        </a>{" "}
+                        ·{" "}
+                        <a
+                          href="https://www.openstreetmap.org/copyright"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          © OpenStreetMap contributors
+                        </a>
+                      </small>
+                    )
                   )}
                 </section>
               )}
@@ -780,6 +867,7 @@ export default function CustomerLocationPickerUx({
                       saving ||
                       quoteBusy ||
                       moving ||
+                      gpsNeedsCheck ||
                       currentQuote?.available !== true
                     }
                   >

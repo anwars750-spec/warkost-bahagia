@@ -401,7 +401,8 @@ test("GPS permission, unavailable position and timeout explain recovery without 
   }
   expect(await page.evaluate(() => window.gpsOptions)).toEqual({
     enableHighAccuracy: true,
-    timeout: 10000,
+    timeout: 15000,
+    maximumAge: 0,
   });
 });
 
@@ -494,7 +495,7 @@ test("map gestures quote once after settling, preserve Account edit, and reject 
   const origin = new URL(baseURL).origin;
   await page.addInitScript((point) => {
     navigator.geolocation.getCurrentPosition = (success) =>
-      success({ coords: point });
+      success({ coords: { ...point, accuracy: 10 }, timestamp: Date.now() });
   }, farPoint);
   await customer(page, origin);
   const oldDetail = "Jl. Titik Awal Peta " + info.project.name;
@@ -662,7 +663,9 @@ test("Checkout remains usable on map failure and retry reloads the local asset",
     dialog.getByRole("button", { name: "Coba muat peta lagi" }),
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath("picker-fallback.png") });
-  const savedAddress = dialog.getByRole("button", { name: new RegExp(savedDetail) });
+  const savedAddress = dialog.getByRole("button", {
+    name: new RegExp(savedDetail),
+  });
   await expect(savedAddress).toHaveCount(1);
   const savedQuote = postResponse(page, "/api/delivery/quote");
   await savedAddress.click();
@@ -677,7 +680,9 @@ test("Checkout remains usable on map failure and retry reloads the local asset",
   await dialog.getByRole("button", { name: "Coba muat peta lagi" }).click();
   // The application has an 8s map-load deadline. A 5s default assertion can
   // reject a valid retry while it is still within that existing deadline.
-  await expect(pinMap(dialog).locator("canvas")).toBeVisible({ timeout: 9_000 });
+  await expect(pinMap(dialog).locator("canvas")).toBeVisible({
+    timeout: 9_000,
+  });
   expect(loads).toBe(3);
   await expect(dialog.getByRole("spinbutton")).toHaveCount(0);
 });

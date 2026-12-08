@@ -31,7 +31,14 @@ test("Customer session and Checkout address traffic stay bounded", async ({
     };
     navigator.geolocation.getCurrentPosition = (success) =>
       queueMicrotask(() =>
-        success({ coords: { latitude: -6.8813456, longitude: 106.9309032 } }),
+        success({
+          coords: {
+            latitude: -6.8813456,
+            longitude: 106.9309032,
+            accuracy: 10,
+          },
+          timestamp: Date.now(),
+        }),
       );
   });
   const login = await page.request.post(origin + "/api/login", {

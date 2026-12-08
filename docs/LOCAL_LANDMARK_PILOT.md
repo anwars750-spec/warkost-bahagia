@@ -7,3 +7,9 @@ To enable in a disposable local instance, set both `DEPLOYMENT_ENV=local-landmar
 Use the disposable SQLite fixture, external Geoapify OFF, payment and ordering OFF. Verify searches for Cidadap I versus III, two perumahan names, and a miss. Choose a result, verify its pin and quote, then check manual fallback. Do not save a customer address, place an order or send a real provider request. No production release or deployment is authorized by this pilot.
 
 Four-sector UAT checks: Terminal Angkot Parungseah (north), SDN 1 Cidadap in Limbangan (east), Puskesmas Cikundul (south), Griya Mangkalaya 2 (west). The Terminal pin is a documented public landmark (KPU 2024); verify present-day access separately. Puskesmas Cikundul uses the named OpenStreetMap point (© OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright); address from https://dinkes.sukabumikota.go.id/upt_rs/read/puskesmas-cikundul. Neither point claims current entrance or gate verification.
+
+## Local first and GPS
+
+In the isolated pilot, typing `SD` (or `SDN`) lists up to three of the selected elementary schools, nearest first, without choosing a pin. A local miss offers an explicit **Cari alamat di Maps** button; normal typing never calls Geoapify in this profile. The existing credit guards still apply to the optional button when a provider is configured. With the provider OFF, manual pin still works. No change to the delivery formula: landmark, searched address, manually placed pin and GPS all use the chosen coordinates.
+
+GPS requests a fresh high-accuracy fix. The picker only uses valid samples at most 20 seconds old with device-reported accuracy no worse than 50 m; it shows the reported accuracy and asks the user to check the map. If the uncertainty touches the free-delivery or service radius, choose the point manually before confirming. The quality reported by a device is an estimate, not proof of the exact entrance.
