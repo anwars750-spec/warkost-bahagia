@@ -705,6 +705,18 @@ export default function CustomerLocationPickerUx({
                       >
                         © OpenStreetMap contributors
                       </a>
+                      {results.some((item) => item.dataset === "overture") && (
+                        <>
+                          {" · "}
+                          <a
+                            href="https://docs.overturemaps.org/attribution/#places"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Overture Maps Foundation
+                          </a>
+                        </>
+                      )}
                     </small>
                   ) : (
                     results.length > 0 && (

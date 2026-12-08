@@ -68,7 +68,7 @@ test("exact local aliases distinguish schools and find a public perumahan gate",
 test("broad, held, mismatched and out-of-radius points do not get a default pin", () => {
   for (const q of [
     "Cidadap",
-    "Goalpara Hills",
+    "Alamat Fiktif Tanpa Patokan 90210",
     "SDN 2 Cidadap",
     "SDN 1 Cidadap Padasenang",
     "Pesona",

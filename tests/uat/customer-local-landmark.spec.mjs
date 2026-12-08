@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+test.describe.configure({ timeout: 90_000 });
 
 test.skip(
   process.env.WARKOST_LOCAL_LANDMARK_PILOT !== "true",
@@ -82,6 +83,30 @@ test("local landmarks in four directions move the pin; external search remains o
     await expect(dialog).toHaveCount(0);
   }
   for (const [query, resultName, latitude, longitude] of [
+    [
+      "Perumahan Asri Village",
+      /Perumahan Asri Village/,
+      -6.9046216,
+      106.9185333,
+    ],
+    [
+      "Goalpara Hills",
+      /Goalpara Hills Tahap 2/,
+      -6.881125776389759,
+      106.96891806854471,
+    ],
+    [
+      "Bukit Cikujang Residence",
+      /Bukit Cikujang Residence/,
+      -6.928830146789551,
+      106.92051696777344,
+    ],
+    [
+      "Perum Cemerlang Mansion",
+      /Perum Cemerlang Mansion/,
+      -6.92993688583374,
+      106.90804290771484,
+    ],
     ["SDN 1 Cidadap Goalpara", /SD Negeri Cidadap I\b/, -6.8851, 106.9654],
     [
       "Terminal Parungseah",
@@ -125,7 +150,7 @@ test("local landmarks in four directions move the pin; external search remains o
   );
   await dialog
     .getByRole("textbox", { name: "Cari lokasi pengantaran" })
-    .fill("Goalpara Hills");
+    .fill("Alamat Fiktif Tanpa Patokan 90210");
   expect((await miss).status()).toBe(200);
   const outboundFallback = page.waitForResponse((r) =>
     r.url().endsWith("/api/location/autocomplete"),
@@ -135,7 +160,7 @@ test("local landmarks in four directions move the pin; external search remains o
     .click();
   expect((await outboundFallback).status()).toBe(503);
   await expect(
-    dialog.getByRole("button", { name: /Goalpara Hills/ }),
+    dialog.getByRole("button", { name: /Alamat Fiktif Tanpa Patokan 90210/ }),
   ).toHaveCount(0);
   await page.context().grantPermissions(["geolocation"]);
   await page

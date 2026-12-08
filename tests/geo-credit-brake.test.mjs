@@ -609,7 +609,11 @@ test("authenticated local hit uses no provider or ledger; miss and live remain g
   assert.equal((await category.json()).suggestions.length, 3);
   const typedMiss = await handler(
     request({
-      json: { ...json, query: "Goalpara Hills", lookupMode: "local-first" },
+      json: {
+        ...json,
+        query: "Alamat Fiktif Tanpa Patokan 90210",
+        lookupMode: "local-first",
+      },
     }),
   );
   assert.equal(typedMiss.status, 200);
@@ -621,7 +625,11 @@ test("authenticated local hit uses no provider or ledger; miss and live remain g
     (
       await handler(
         request({
-          json: { ...json, query: "Goalpara Hills", lookupMode: "fallback" },
+          json: {
+            ...json,
+            query: "Alamat Fiktif Tanpa Patokan 90210",
+            lookupMode: "fallback",
+          },
         }),
       )
     ).status,

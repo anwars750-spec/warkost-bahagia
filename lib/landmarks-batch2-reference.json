@@ -1,0 +1,5 @@
+[
+{"id":"b2-b6cd966d74d8fbee","name":"Goalpara Hills Tahap 2","aliases":["Perumahan Goalpara Hills","Goalpara Hills Limbangan","Goalpara Hills"],"area":"Jl. Goalpara, Limbangan, Sukaraja","latitude":-6.881125776389759,"longitude":106.96891806854471,"category":"Perumahan","sector":"Timur","sourceRef":"https://www.btnproperti.co.id/property/perumahan/detail/goalpara-hills-tahap-2-4319241"},
+{"id":"b2-20d5a7f5c448a306","name":"Perumahan Pesona Aluna 2","aliases":["Gerbang Setia Budi / Pesona Aluna 2"],"area":"Desa Sukaraja, Sukaraja","latitude":-6.906122,"longitude":106.9570219,"category":"Perumahan","sector":"Timur","sourceRef":"https://jdih.kpu.go.id/data-kabko/sukabumi/data_kepkpud/2024kpt32021783.pdf#page=145"},
+{"id":"b2-ditahan-citamiang","name":"Kecamatan Citamiang","sector":"Selatan","category":"Instansi pemerintah","status":"held","sourceRef":"https://sinar.big.go.id/assets/document/gazeter/gazeter_1703639768.pdf#page=199","reason":"Koordinat direktori berbeda dari Gazeter BIG; cocokkan lokasi kantor."}
+]
