@@ -14,14 +14,22 @@ const savedPoint = { latitude: -6.9213456, longitude: 106.9309032 };
 const farPoint = { latitude: -6.1, longitude: 106.9309032 };
 
 async function customer(page, origin) {
+  // Give each CI device its own synthetic user; the real login rate limiter
+  // stays on and unrelated role suites keep their own fixture account.
+  const identifier =
+    process.env.WARKOST_LOCATION_BROWSER_FIXTURES === "true"
+      ? "maps-" + test.info().project.name + "@warkost.local"
+      : "customer@warkost.local";
   const login = await page.request.post(origin + "/api/login", {
     headers: { Origin: origin },
     data: {
-      identifier: "customer@warkost.local",
+      identifier,
       password: process.env.SEED_DEMO_PASSWORD,
     },
   });
-  expect(login.ok()).toBeTruthy();
+  expect(login.status(), "Local fixture login should return HTTP 200").toBe(
+    200,
+  );
   // The production build sends a Secure cookie. The fixture runs over
   // loopback HTTP and also uses Playwright's API client to prepare addresses.
   const cookie = login
@@ -116,11 +124,23 @@ function postResponse(page, path) {
 }
 
 async function verifySearchOff(page, dialog, savedDetail) {
-  const unavailable = postResponse(page, "/api/location/autocomplete");
+  const localSearch = postResponse(page, "/api/location/autocomplete");
   await dialog
     .getByRole("textbox", { name: "Cari lokasi pengantaran" })
     .fill("Jalan Ahmad Yani");
+  const localResult = await localSearch;
+  expect(localResult.request().postDataJSON().lookupMode).toBe("local-first");
+  expect(localResult.status()).toBe(200);
+  expect(await localResult.json()).toEqual({
+    suggestions: [],
+    canSearchMaps: true,
+  });
+  const unavailable = postResponse(page, "/api/location/autocomplete");
+  await dialog
+    .getByRole("button", { name: "Cari alamat di Maps", exact: true })
+    .click();
   const result = await unavailable;
+  expect(result.request().postDataJSON().lookupMode).toBe("fallback");
   expect(result.status()).toBe(503);
   expect((await result.json()).code).toBe("UNAVAILABLE");
   await expect(

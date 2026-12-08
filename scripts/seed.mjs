@@ -1,3 +1,4 @@
+import path from "node:path";
 import * as store from "../lib/store.mjs";
 import { hashPassword } from "../lib/auth.mjs";
 const demo = process.env.SEED_DEMO_PASSWORD;
@@ -303,8 +304,40 @@ async function seed() {
   }
 }
 
+const locationBrowserFixtures =
+  process.env.WARKOST_LOCATION_BROWSER_FIXTURES === "true";
+if (locationBrowserFixtures) {
+  const fixture = process.env.CUSTOMER_AUTH_FIXTURE_DIRECTORY;
+  const db = process.env.DATABASE_PATH;
+  if (
+    process.env.NODE_ENV !== "test" ||
+    process.env.DEPLOYMENT_ENV !== "demo" ||
+    process.env.DATABASE_URL ||
+    !fixture ||
+    !db ||
+    path.dirname(path.resolve(db)) !== path.resolve(fixture) ||
+    path.basename(db) !== "browser.db"
+  )
+    throw Error(
+      "Location regression accounts require a disposable demo database",
+    );
+}
 try {
   await seed();
+  if (locationBrowserFixtures) {
+    for (const project of [
+      "desktop-chromium",
+      "mobile-chromium",
+      "iphone-webkit",
+    ]) {
+      await store.run(
+        "INSERT OR IGNORE INTO users(name,email,password_hash,role) VALUES(?,?,?,'CUSTOMER')",
+        "Pelanggan Uji Lokasi",
+        "maps-" + project + "@warkost.local",
+        hashPassword(demo),
+      );
+    }
+  }
   console.log(
     "Seed siap: owner, admin, kitchen, driver, dan customer @warkost.local",
   );
