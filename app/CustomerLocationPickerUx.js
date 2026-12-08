@@ -613,7 +613,9 @@ export default function CustomerLocationPickerUx({
                       </button>
                     ))}
                   </div>
-                  {results.length > 0 && (
+                  {results.some((item) => item.source === "local-landmark") ? (
+                    <small>Patokan lokal Warkost. Cocokkan pin sebelum digunakan.</small>
+                  ) : results.length > 0 && (
                     <small>
                       Pencarian oleh{" "}
                       <a

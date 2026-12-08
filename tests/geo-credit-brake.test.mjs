@@ -564,3 +564,33 @@ test("production autocomplete route respects approval and ledger using a fake pr
     }
   }
 });
+
+test("authenticated local hit uses no provider or ledger; miss and live remain gated", async () => {
+  const pilot = {
+    ...process.env,
+    DEPLOYMENT_ENV: "local-landmark-uat",
+    WARKOST_LOCAL_LANDMARK_PILOT: "true",
+    GEOLOCATION_EXTERNAL_ENABLED: "false",
+    GEOLOCATION_TRUST_PROXY: "false",
+    GEOAPIFY_API_KEY: "",
+  };
+  let calls = 0;
+  const transport = async () => {
+    calls++;
+    throw Error("Unexpected outbound transport");
+  };
+  const handler = mock(transport, pilot);
+  const json = { query: "SDN 1 Cidadap Goalpara", attemptId: randomUUID() };
+  assert.equal((await handler(request({ account: null, json }))).status, 401);
+  assert.equal((await handler(request({ account: owner, json }))).status, 403);
+  assert.equal((await handler(request({ json: { ...json, attemptId: "invalid" } }))).status, 400);
+  const match = await handler(request({ json }));
+  assert.equal(match.status, 200);
+  const { suggestions } = await match.json();
+  assert.equal(suggestions.length, 1);
+  assert.equal(suggestions[0].placeId, "local:sd-cidadap-1-limbangan");
+  assert.equal((await handler(request({ json: { ...json, query: "Goalpara Hills" } }))).status, 503);
+  assert.equal((await mock(transport, { ...pilot, DEPLOYMENT_ENV: "production" })(request({ json }))).status, 503);
+  assert.equal(calls, 0);
+  assert.equal((await geoUsage()).estimatedCredits.reserved, 0);
+});

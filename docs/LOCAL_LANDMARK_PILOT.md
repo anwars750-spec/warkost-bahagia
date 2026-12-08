@@ -1,0 +1,7 @@
+# Local landmark pilot (isolated UAT only)
+
+The existing Customer autocomplete can return six manually selected public landmarks before the Geoapify path. A local match uses zero provider calls and no provider credits. A miss preserves the existing Geoapify rules; with the provider off, manual pins remain available. The dataset excludes partial/ambiguous addresses, quarantined workbook rows and unverified Goalpara Hills gate.
+
+To enable in a disposable local instance, set both `DEPLOYMENT_ENV=local-landmark-uat` and `WARKOST_LOCAL_LANDMARK_PILOT=true`. Any other deployment environment, including production, ignores the pilot flag. Do not set these in production or staging. Source URLs are recorded inline. The Cidadap I school point is from the public education directory snapshot at https://data-sekolah.zekolah.id/sekolah/sd-negeri-cidadap-i-261358 (identity corroborated by the official registry). KPU points describe locations in front of gates documented in 2024, not current access guarantees. School and gate suggestions tell customers to check the pin. Radius is capped at 10 km straight-line from the configured shop; pricing is unchanged in the existing quote flow.
+
+Use the disposable SQLite fixture, external Geoapify OFF, payment and ordering OFF. Verify searches for Cidadap I versus III, two perumahan names, and a miss. Choose a result, verify its pin and quote, then check manual fallback. Do not save a customer address, place an order or send a real provider request. No production release or deployment is authorized by this pilot.
