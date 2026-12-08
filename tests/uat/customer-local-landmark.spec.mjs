@@ -8,7 +8,12 @@ test.skip(
 test("local landmarks in four directions move the pin; external search remains off", async ({
   page,
 }) => {
-  const origin = new URL(test.info().project.use.baseURL).origin;
+  const baseURL = new URL(test.info().project.use.baseURL);
+  test.skip(
+    !["127.0.0.1", "localhost", "[::1]"].includes(baseURL.hostname),
+    "Disposable loopback customer fixture only",
+  );
+  const origin = baseURL.origin;
   const outbound = new Set();
   const previews = [];
   await page.route("**/*", (route) => {
@@ -37,13 +42,22 @@ test("local landmarks in four directions move the pin; external search remains o
     page.getByRole("button", { name: "Akun", exact: true }).first(),
   ).toBeVisible();
   async function openPicker() {
-    await page.evaluate(() =>
-      window.dispatchEvent(
-        new CustomEvent("warkost:location-picker-open", {
-          detail: { source: "account" },
-        }),
-      ),
-    );
+    const menu =
+      page.viewportSize().width <= 620
+        ? page.getByRole("navigation", {
+            name: "Navigasi pelanggan",
+            exact: true,
+          })
+        : page.locator("header");
+    await menu.getByRole("button", { name: "Akun", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Menu akun" })
+      .getByRole("button", { name: "Pengaturan Akun", exact: true })
+      .click();
+    await page
+      .locator("#account-address")
+      .getByRole("button", { name: "Pilih titik lokasi", exact: true })
+      .click();
     const dialog = page.getByRole("dialog", {
       name: "Pilih lokasi pengantaran",
     });

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   localLandmarkPilotEnabled,
+  localLandmarkSearchEnabled,
   localLandmarkSuggestions,
 } from "../lib/local-landmarks.mjs";
 
@@ -119,4 +120,21 @@ test("SD category recommends only curated elementary schools nearby, not an auto
     );
   }
   assert.deepEqual(localLandmarkSuggestions("S", origin), []);
+});
+
+test("production index requires a separate explicit switch", () => {
+  const switchOn = { WARKOST_LOCAL_LANDMARK_PRODUCTION_ENABLED: "true" };
+  assert.equal(localLandmarkSearchEnabled(switchOn), false);
+  assert.equal(
+    localLandmarkSearchEnabled({ ...switchOn, DEPLOYMENT_ENV: "staging" }),
+    false,
+  );
+  assert.equal(
+    localLandmarkSearchEnabled({ DEPLOYMENT_ENV: "production" }),
+    false,
+  );
+  assert.equal(
+    localLandmarkSearchEnabled({ ...switchOn, DEPLOYMENT_ENV: "production" }),
+    true,
+  );
 });

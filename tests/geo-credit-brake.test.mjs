@@ -666,3 +666,47 @@ test("typing a miss in the pilot never reserves provider credit; explicit fallba
   assert.equal(calls, 1);
   assert.equal((await geoUsage()).estimatedCredits.reserved, 1);
 });
+
+test("production flag: landmark and typed miss are free; only explicit fallback spends", async () => {
+  const prod = {
+    ...enabled,
+    DEPLOYMENT_ENV: "production",
+    WARKOST_GEOAPIFY_APPROVED: "true",
+    WARKOST_LOCAL_LANDMARK_PRODUCTION_ENABLED: "true",
+  };
+  let calls = 0;
+  const transport = async () => {
+    calls++;
+    return empty();
+  };
+  const on = mock(transport, prod);
+  const off = mock(transport, {
+    ...prod,
+    WARKOST_LOCAL_LANDMARK_PRODUCTION_ENABLED: "false",
+  });
+  const json = { query: "Lokasi tanpa patokan", attemptId: randomUUID() };
+  const school = await on(request({ json: { ...json, query: "SD" } }));
+  assert.equal(school.status, 200);
+  assert.equal((await school.json()).suggestions.length, 3);
+  assert.deepEqual(await (await on(request({ json }))).json(), {
+    suggestions: [],
+    canSearchMaps: true,
+  });
+  assert.deepEqual(
+    await (
+      await off(request({ json: { ...json, lookupMode: "local-first" } }))
+    ).json(),
+    {
+      suggestions: [],
+      canSearchMaps: true,
+    },
+  );
+  assert.equal(calls, 0);
+  assert.equal((await geoUsage()).estimatedCredits.reserved, 0);
+  assert.equal(
+    (await on(request({ json: { ...json, lookupMode: "fallback" } }))).status,
+    200,
+  );
+  assert.equal(calls, 1);
+  assert.equal((await geoUsage()).estimatedCredits.reserved, 1);
+});

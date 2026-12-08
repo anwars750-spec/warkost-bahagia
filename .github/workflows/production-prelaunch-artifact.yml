@@ -1,7 +1,7 @@
 name: Full application Linux prelaunch artifact (NO DEPLOY)
 on:
   push:
-    branches: [codex/production-prelaunch-readiness-v1]
+    branches: [codex/production-prelaunch-readiness-v1, dot/local-landmarks-pilot]
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,6 +55,41 @@ jobs:
       - id: browsers
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npx playwright install --with-deps chromium webkit
+      - name: Maps local landmarks, GPS quality and locked checkout (disposable fixture)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' && github.ref == 'refs/heads/dot/local-landmarks-pilot' }}
+        env:
+          BASE_URL: http://127.0.0.1:3199
+          DEPLOYMENT_ENV: local-landmark-uat
+          WARKOST_LOCAL_LANDMARK_PILOT: "true"
+          WARKOST_RELEASE_MODE: prelaunch
+          CUSTOMER_ORDERING_ENABLED: "false"
+          PAYMENT_PROVIDER_MODE: disabled
+          QRIS_AUTO_CONFIRM_WORKER_DISABLED: "true"
+          EMAIL_TRANSPORT: dev
+          SESSION_SECRET: synthetic-maps-session-only-never-use-in-production
+          OTP_SECRET: synthetic-maps-otp-only-never-use-in-production
+        run: |
+          set -euo pipefail
+          mkdir -p .uat
+          fixture="$(mktemp -d "$PWD/.uat/landmarks-ci.XXXXXX")"
+          export DATABASE_PATH="$fixture/data.sqlite"
+          export UPLOAD_DIRECTORY="$fixture/uploads"
+          export BACKUP_DIRECTORY="$fixture/backups"
+          export GEOAPIFY_API_KEY=""
+          NODE_ENV=development node scripts/setup-local-uat.mjs > "$fixture/seed.log"
+          export SEED_DEMO_PASSWORD="$(sed -n 's/^Password local-only: //p' "$fixture/seed.log")"
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3199 > "$fixture/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl --noproxy '*' -fs "$BASE_URL/api/health/live" >/dev/null; then break; fi
+            kill -0 "$server"
+            sleep 0.5
+          done
+          curl --noproxy '*' -fs "$BASE_URL/api/health/live"
+          npx playwright test customer-local-landmark.spec.mjs --workers=1 --retries=0
+          status="$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' -H "Origin: $BASE_URL" -H 'Content-Type: application/json' -d '{}' "$BASE_URL/api/checkout")"
+          test "$status" = 503
       - name: Full six-role desktop/mobile/iPhone regression (fresh fixture, no retries)
         if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: node scripts/run-release-regression.mjs
