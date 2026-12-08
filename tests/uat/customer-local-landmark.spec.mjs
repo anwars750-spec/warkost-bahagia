@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.skip(process.env.WARKOST_LOCAL_LANDMARK_PILOT !== "true", "Isolated local landmark pilot only");
 
-test("local school and housing suggestions move the pin; external search remains off", async ({ page }) => {
+test("local landmarks in four directions move the pin; external search remains off", async ({ page }) => {
   const origin = new URL(test.info().project.use.baseURL).origin;
   const outbound = new Set();
   const previews = [];
@@ -31,7 +31,9 @@ test("local school and housing suggestions move the pin; external search remains
   }
   for (const [query, resultName, latitude, longitude] of [
     ["SDN 1 Cidadap Goalpara", /SD Negeri Cidadap I\b/, -6.8851, 106.9654],
-    ["Pesona Limbangan", /Gerbang Perumahan Pesona Limbangan/, -6.88721, 106.964242],
+    ["Terminal Parungseah", /Terminal Angkot Parungseah/, -6.882617, 106.919809],
+    ["Puskesmas Cikundul", /Puskesmas Cikundul/, -6.9759559, 106.9101436],
+    ["Griya Mangkalaya II", /Gerbang Griya Mangkalaya 2/, -6.927477907441601, 106.87830817703289],
   ]) {
     const dialog = await openPicker();
     await dialog.getByRole("textbox", { name: "Cari lokasi pengantaran" }).fill(query);

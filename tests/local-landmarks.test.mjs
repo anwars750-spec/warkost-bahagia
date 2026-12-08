@@ -29,3 +29,23 @@ test("broad, held, mismatched and out-of-radius points do not get a default pin"
   }
   assert.deepEqual(localLandmarkSuggestions("pesona limbangan", { latitude: -6.2, longitude: 106.8 }), []);
 });
+
+test("pilot includes representative points in all four radial sectors", () => {
+  const examples = new Map([
+    ["Terminal Parungseah", 0],
+    ["SDN 1 Cidadap Goalpara", 1],
+    ["PKM Cikundul", 2],
+    ["Griya Mangkalaya II", 3],
+  ]);
+  for (const [query, expectedSector] of examples) {
+    const rows = localLandmarkSuggestions(query, origin);
+    assert.equal(rows.length, 1, query);
+    const { latitude, longitude } = rows[0];
+    const direction = Math.atan2(
+      (longitude - origin.longitude) * Math.cos(latitude * Math.PI / 180),
+      latitude - origin.latitude,
+    ) * 180 / Math.PI;
+    assert.equal(Math.floor((direction + 405) % 360 / 90), expectedSector);
+    assert.equal(rows[0].source, "local-landmark");
+  }
+});

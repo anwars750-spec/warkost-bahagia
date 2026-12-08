@@ -614,7 +614,13 @@ export default function CustomerLocationPickerUx({
                     ))}
                   </div>
                   {results.some((item) => item.source === "local-landmark") ? (
-                    <small>Patokan lokal Warkost. Cocokkan pin sebelum digunakan.</small>
+                    <small>
+                      <span>Patokan lokal Warkost. Cocokkan pin sebelum digunakan.</span>
+                      {" · "}
+                      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                        © OpenStreetMap contributors
+                      </a>
+                    </small>
                   ) : results.length > 0 && (
                     <small>
                       Pencarian oleh{" "}
