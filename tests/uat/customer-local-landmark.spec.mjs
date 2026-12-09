@@ -43,22 +43,24 @@ test("local landmarks in four directions move the pin; external search remains o
     page.getByRole("button", { name: "Akun", exact: true }).first(),
   ).toBeVisible();
   async function openPicker() {
-    const menu =
-      page.viewportSize().width <= 620
-        ? page.getByRole("navigation", {
-            name: "Navigasi pelanggan",
-            exact: true,
-          })
-        : page.locator("header");
-    await menu.getByRole("button", { name: "Akun", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Menu akun" })
-      .getByRole("button", { name: "Pengaturan Akun", exact: true })
-      .click();
-    await page
+    const locationButton = page
       .locator("#account-address")
-      .getByRole("button", { name: "Pilih titik lokasi", exact: true })
-      .click();
+      .getByRole("button", { name: "Pilih titik lokasi", exact: true });
+    if (!(await locationButton.isVisible())) {
+      const menu =
+        page.viewportSize().width <= 620
+          ? page.getByRole("navigation", {
+              name: "Navigasi pelanggan",
+              exact: true,
+            })
+          : page.locator("header");
+      await menu.getByRole("button", { name: "Akun", exact: true }).click();
+      await page
+        .getByRole("dialog", { name: "Menu akun" })
+        .getByRole("button", { name: "Pengaturan Akun", exact: true })
+        .click();
+    }
+    await locationButton.click();
     const dialog = page.getByRole("dialog", {
       name: "Pilih lokasi pengantaran",
     });
@@ -79,6 +81,40 @@ test("local landmarks in four directions move the pin; external search remains o
       dialog.getByRole("button", { name: /Cari alamat di Maps/ }),
     ).toHaveCount(0);
     expect(previews).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  }
+  {
+    const dialog = await openPicker();
+    const priorPreviews = previews.length;
+    const response = page.waitForResponse((r) =>
+      r.url().endsWith("/api/location/autocomplete"),
+    );
+    await dialog
+      .getByRole("textbox", { name: "Cari lokasi pengantaran" })
+      .fill("goalpara");
+    const result = await response;
+    expect(result.ok()).toBe(true);
+    expect(result.request().postDataJSON().lookupMode).toBe("local-first");
+    expect((await result.json()).suggestions.map(({ name }) => name)).toEqual([
+      "Goalpara Hills Tahap 2",
+      "SD Negeri Cidadap I",
+    ]);
+    const hills = dialog.getByRole("button", {
+      name: /Goalpara Hills Tahap 2/,
+    });
+    await expect(hills).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: /SD Negeri Cidadap I\b/ }),
+    ).toBeVisible();
+    expect(previews).toHaveLength(priorPreviews);
+    await hills.click();
+    await expect
+      .poll(() => previews.at(-1))
+      .toEqual({
+        latitude: -6.881125776389759,
+        longitude: 106.96891806854471,
+      });
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   }

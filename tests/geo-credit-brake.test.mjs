@@ -696,6 +696,16 @@ test("production flag: landmark and typed miss are free; only explicit fallback 
   const school = await on(request({ json: { ...json, query: "SD" } }));
   assert.equal(school.status, 200);
   assert.equal((await school.json()).suggestions.length, 3);
+  const goalpara = await on(
+    request({
+      json: { ...json, query: "Goalpara", lookupMode: "local-first" },
+    }),
+  );
+  assert.equal(goalpara.status, 200);
+  assert.deepEqual(
+    (await goalpara.json()).suggestions.map(({ name }) => name),
+    ["Goalpara Hills Tahap 2", "SD Negeri Cidadap I"],
+  );
   assert.deepEqual(await (await on(request({ json }))).json(), {
     suggestions: [],
     canSearchMaps: true,

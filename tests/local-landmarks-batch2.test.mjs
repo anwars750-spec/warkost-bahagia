@@ -45,7 +45,6 @@ test("a new housing alias selects the complex, not an unrelated partial hit", ()
     [goalpara.latitude, goalpara.longitude],
     [-6.881125776389759, 106.96891806854471],
   );
-  assert.deepEqual(localLandmarkSuggestions("Goalpara", origin), []);
   assert.deepEqual(
     localLandmarkSuggestions("Goalpara Hills", {
       latitude: -6.2,
@@ -53,4 +52,32 @@ test("a new housing alias selects the complex, not an unrelated partial hit", ()
     }),
     [],
   );
+});
+
+test("Goalpara offers two existing pins without widening other broad queries", () => {
+  for (const query of ["goalpara", " Goalpara ", "GOALPARA"]) {
+    const suggestions = localLandmarkSuggestions(query, origin);
+    assert.deepEqual(
+      suggestions.map(({ name }) => name),
+      ["Goalpara Hills Tahap 2", "SD Negeri Cidadap I"],
+    );
+    assert.deepEqual(
+      suggestions[0],
+      localLandmarkSuggestions("Goalpara Hills", origin)[0],
+    );
+    assert.deepEqual(
+      suggestions[1],
+      localLandmarkSuggestions("SDN 1 Cidadap", origin)[0],
+    );
+  }
+  assert.deepEqual(
+    localLandmarkSuggestions("Goalpara", {
+      latitude: -6.2,
+      longitude: 106.8,
+    }),
+    [],
+  );
+  assert.deepEqual(localLandmarkSuggestions("Limbangan", origin), []);
+  assert.deepEqual(localLandmarkSuggestions("Cidadap 99", origin), []);
+  assert.equal(localLandmarkSuggestions("SD", origin).length, 3);
 });
