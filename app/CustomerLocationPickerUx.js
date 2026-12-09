@@ -302,6 +302,21 @@ export default function CustomerLocationPickerUx({
   }, [open, moving, pointKey, latitude, longitude, quoteRetry]);
 
   function chooseSuggestion(suggestion) {
+    if (suggestion.requiresPinConfirmation) {
+      gpsRequest.current++;
+      setLocationBusy(false);
+      setLocationError("");
+      setSelected(suggestion);
+      setQuote(null);
+      setQuoteError("");
+      setQuoteFailed(false);
+      setMoving(false);
+      setManualMode(false);
+      setManualAddress("");
+      setDetail("");
+      setScreen("confirm");
+      return;
+    }
     if (
       !Number.isFinite(suggestion.latitude) ||
       !Number.isFinite(suggestion.longitude)
@@ -402,7 +417,7 @@ export default function CustomerLocationPickerUx({
           address: "",
           ...point,
         });
-        prepareManualAddress();
+        prepareManualAddress(selected?.requiresPinConfirmation ? selected.address : "");
         setMoving(false);
         setScreen("confirm");
         setLocationBusy(false);
@@ -558,11 +573,21 @@ export default function CustomerLocationPickerUx({
             </>
           )}
           <CustomerPinMap
-            point={pointKey ? selected : preferredPoint}
+            point={pointKey ? selected : selected?.requiresPinConfirmation ? null : preferredPoint}
             onPick={choosePin}
             onMoving={setMoving}
           />
-          {(pointKey || screen === "confirm") && (
+          {screen === "confirm" && selected?.requiresPinConfirmation && !pointKey && (
+            <section className="wloc-place-card" aria-label="Konfirmasi titik alamat">
+              <strong>Ini masih area, bukan titik alamat.</strong>
+              <p>Geser atau ketuk peta ke titik antar, atau gunakan GPS saat berada di alamat tujuan.</p>
+              <button type="button" className="wloc-secondary" onClick={useCurrentLocation} disabled={locationBusy}>
+                {locationBusy ? "Mencari lokasimu..." : "Pakai GPS"}
+              </button>
+              {locationError && <p className="wloc-alert" role="status">{locationError}</p>}
+            </section>
+          )}
+          {(pointKey || (screen === "confirm" && !selected?.requiresPinConfirmation)) && (
             <section
               className="wloc-place-card wloc-map-quote"
               aria-label="Pratinjau ongkir"
@@ -664,7 +689,7 @@ export default function CustomerLocationPickerUx({
                       </span>
                     </div>
                   )}
-                  {canSearchMaps && !searchBusy && results.length === 0 && (
+                  {canSearchMaps && !searchBusy && (results.length === 0 || results.every((item) => item.requiresPinConfirmation)) && (
                     <button
                       type="button"
                       className="wloc-manual"
@@ -686,7 +711,7 @@ export default function CustomerLocationPickerUx({
                         </span>
                         <span>
                           <strong>{item.name}</strong>
-                          <small>{item.address}</small>
+                          <small>{item.requiresPinConfirmation ? "Area · " : ""}{item.address}</small>
                         </span>
                         <span aria-hidden="true">›</span>
                       </button>
@@ -719,7 +744,7 @@ export default function CustomerLocationPickerUx({
                       )}
                     </small>
                   ) : (
-                    results.length > 0 && (
+                    results.some((item) => item.source !== "local-area") && (
                       <small>
                         Pencarian oleh{" "}
                         <a

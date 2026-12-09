@@ -23,5 +23,6 @@ export default {
       },
     ];
   },
+  outputFileTracingIncludes: { "/api/location/autocomplete": ["./lib/local-area-index.sqlite"] },
   outputFileTracingExcludes: { "/*": ["./data/**", "./backups/**"] },
 };
