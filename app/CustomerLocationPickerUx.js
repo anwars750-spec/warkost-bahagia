@@ -579,7 +579,7 @@ export default function CustomerLocationPickerUx({
           />
           {screen === "confirm" && selected?.requiresPinConfirmation && !pointKey && (
             <section className="wloc-place-card" aria-label="Konfirmasi titik alamat">
-              <strong>Ini masih area, bukan titik alamat.</strong>
+              <strong>{selected.kind === "gang" ? "Gang ini hanya patokan, bukan titik alamat." : "Ini masih area, bukan titik alamat."}</strong>
               <p>Geser atau ketuk peta ke titik antar, atau gunakan GPS saat berada di alamat tujuan.</p>
               <button type="button" className="wloc-secondary" onClick={useCurrentLocation} disabled={locationBusy}>
                 {locationBusy ? "Mencari lokasimu..." : "Pakai GPS"}
@@ -711,7 +711,7 @@ export default function CustomerLocationPickerUx({
                         </span>
                         <span>
                           <strong>{item.name}</strong>
-                          <small>{item.requiresPinConfirmation ? "Area · " : ""}{item.address}</small>
+                          <small>{item.kind === "gang" ? "Patokan gang · " : item.requiresPinConfirmation ? "Area · " : ""}{item.address}</small>
                         </span>
                         <span aria-hidden="true">›</span>
                       </button>
