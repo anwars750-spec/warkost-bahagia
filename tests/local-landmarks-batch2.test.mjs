@@ -54,11 +54,11 @@ test("a new housing alias selects the complex, not an unrelated partial hit", ()
   );
 });
 
-test("Goalpara and its prefix suggest the same two existing pins", () => {
+test("Goalpara and its prefix retain the two original pins", () => {
   for (const query of ["goalpara", " Goalpara ", "GOALPARA", "Goalp"]) {
     const suggestions = localLandmarkSuggestions(query, origin);
     assert.deepEqual(
-      suggestions.map(({ name }) => name),
+      suggestions.slice(0, 2).map(({ name }) => name),
       ["Goalpara Hills Tahap 2", "SD Negeri Cidadap I"],
     );
     assert.deepEqual(

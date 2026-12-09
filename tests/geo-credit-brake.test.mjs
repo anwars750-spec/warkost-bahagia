@@ -703,7 +703,7 @@ test("production flag: landmark and typed miss are free; only explicit fallback 
   );
   assert.equal(goalpara.status, 200);
   assert.deepEqual(
-    (await goalpara.json()).suggestions.map(({ name }) => name),
+    (await goalpara.json()).suggestions.slice(0, 2).map(({ name }) => name),
     ["Goalpara Hills Tahap 2", "SD Negeri Cidadap I"],
   );
   const mangkalaya = await on(

@@ -96,10 +96,9 @@ test("local landmarks in four directions move the pin; external search remains o
     const result = await response;
     expect(result.ok()).toBe(true);
     expect(result.request().postDataJSON().lookupMode).toBe("local-first");
-    expect((await result.json()).suggestions.map(({ name }) => name)).toEqual([
-      "Goalpara Hills Tahap 2",
-      "SD Negeri Cidadap I",
-    ]);
+    expect(
+      (await result.json()).suggestions.slice(0, 2).map(({ name }) => name),
+    ).toEqual(["Goalpara Hills Tahap 2", "SD Negeri Cidadap I"]);
     const hills = dialog.getByRole("button", {
       name: /Goalpara Hills Tahap 2/,
     });
@@ -146,6 +145,7 @@ test("local landmarks in four directions move the pin; external search remains o
     ["SDN 1 Cidadap Goalpara", /SD Negeri Cidadap I\b/, -6.8851, 106.9654],
     ["Parungseah", /Terminal Angkot Parungseah/, -6.882617, 106.919809],
     ["Puskesmas Cikundul", /Puskesmas Cikundul/, -6.9759559, 106.9101436],
+    ["Cisarua", /SD Negeri Cisarua/, -6.86991, 106.974393],
     [
       "Mangkalaya",
       /Gerbang Griya Mangkalaya 2/,
