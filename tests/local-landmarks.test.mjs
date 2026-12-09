@@ -65,13 +65,11 @@ test("exact local aliases distinguish schools and find a public perumahan gate",
   ]);
 });
 
-test("broad, held, mismatched and out-of-radius points do not get a default pin", () => {
+test("unmatched and out-of-radius queries do not suggest a pin", () => {
   for (const q of [
-    "Cidadap",
     "Alamat Fiktif Tanpa Patokan 90210",
     "SDN 2 Cidadap",
     "SDN 1 Cidadap Padasenang",
-    "Pesona",
   ]) {
     assert.deepEqual(localLandmarkSuggestions(q, origin), []);
   }

@@ -54,8 +54,8 @@ test("a new housing alias selects the complex, not an unrelated partial hit", ()
   );
 });
 
-test("Goalpara offers two existing pins without widening other broad queries", () => {
-  for (const query of ["goalpara", " Goalpara ", "GOALPARA"]) {
+test("Goalpara and its prefix suggest the same two existing pins", () => {
+  for (const query of ["goalpara", " Goalpara ", "GOALPARA", "Goalp"]) {
     const suggestions = localLandmarkSuggestions(query, origin);
     assert.deepEqual(
       suggestions.map(({ name }) => name),
@@ -77,7 +77,31 @@ test("Goalpara offers two existing pins without widening other broad queries", (
     }),
     [],
   );
-  assert.deepEqual(localLandmarkSuggestions("Limbangan", origin), []);
   assert.deepEqual(localLandmarkSuggestions("Cidadap 99", origin), []);
   assert.equal(localLandmarkSuggestions("SD", origin).length, 3);
+});
+
+test("one word suggests related existing landmarks across the directory", () => {
+  for (const [query, expected] of [
+    ["Asri", "Perumahan Asri Village"],
+    ["Cikujang", "Bukit Cikujang Residence"],
+    ["Cemerlang", "Perum Cemerlang Mansion"],
+    ["Limbangan", "Gerbang Perumahan Pesona Limbangan"],
+    ["Mangkalaya", "Gerbang Griya Mangkalaya 2"],
+    ["Parungseah", "Terminal Angkot Parungseah"],
+    ["Cidadap", "SD Negeri Cidadap 3"],
+    ["Masjid", "Masjid Agung Kota Sukabumi"],
+  ]) {
+    const rows = localLandmarkSuggestions(query, origin);
+    assert.equal(rows[0]?.name, expected, query);
+    assert.ok(rows.length <= 3, query);
+    assert.equal(new Set(rows.map((row) => row.placeId)).size, rows.length);
+    assert.ok(rows.every((row) => haversineMeters(origin, row) <= 10000));
+  }
+  const area = localLandmarkSuggestions("Citamiang", origin);
+  assert.ok(area.length > 0);
+  assert.ok(area.every((row) => row.placeId !== "local:b2-ditahan-citamiang"));
+  for (const query of ["Jalan", "8765", "a", "Tidakadaxyz"]) {
+    assert.deepEqual(localLandmarkSuggestions(query, origin), []);
+  }
 });

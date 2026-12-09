@@ -706,6 +706,16 @@ test("production flag: landmark and typed miss are free; only explicit fallback 
     (await goalpara.json()).suggestions.map(({ name }) => name),
     ["Goalpara Hills Tahap 2", "SD Negeri Cidadap I"],
   );
+  const mangkalaya = await on(
+    request({
+      json: { ...json, query: "Mangkalaya", lookupMode: "local-first" },
+    }),
+  );
+  assert.equal(mangkalaya.status, 200);
+  assert.equal(
+    (await mangkalaya.json()).suggestions[0].name,
+    "Gerbang Griya Mangkalaya 2",
+  );
   assert.deepEqual(await (await on(request({ json }))).json(), {
     suggestions: [],
     canSearchMaps: true,
