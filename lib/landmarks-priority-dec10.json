@@ -44,5 +44,108 @@
     "category": "Sekolah & pendidikan",
     "sector": "Timur",
     "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221682"
+  },
+  {
+    "id": "npsn-20221653",
+    "name": "SD Negeri Dayeuh Luhur Kulon",
+    "aliases": [
+      "SDN Dayeuhluhur Kulon",
+      "SD Negeri Dayeuhluhur Kulon",
+      "SDN Dayeuh Luhur Kulon"
+    ],
+    "area": "Jl. Pelabuhan II, Gang Dayeuhluhur No. 43, Warudoyong, Kota Sukabumi",
+    "latitude": -6.9376,
+    "longitude": 106.9223,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/tabs.php?npsn=20221653"
+  },
+  {
+    "id": "npsn-20256625",
+    "name": "TK Suaibi",
+    "aliases": [
+      "TK Suaibi Sukabumi",
+      "Taman Kanak-Kanak Suaibi"
+    ],
+    "area": "Jl. Alun-Alun Utara No. 10, Gunung Parang, Cikole, Kota Sukabumi",
+    "latitude": -6.920295,
+    "longitude": 106.926096,
+    "category": "Sekolah & pendidikan",
+    "sector": "Utara",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20256625"
+  },
+  {
+    "id": "npsn-20202359",
+    "name": "SMP Negeri 2 Cisaat",
+    "aliases": [
+      "SMPN 2 Cisaat",
+      "SMP 2 Cisaat",
+      "SMPN 2 Cisaat Sukaresmi"
+    ],
+    "area": "Jl. Pemandian Cigunung KM 4, Sukaresmi, Cisaat, Kabupaten Sukabumi",
+    "latitude": -6.8813938,
+    "longitude": 106.9139265,
+    "category": "Sekolah & pendidikan",
+    "sector": "Utara",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20202359"
+  },
+  {
+    "id": "npsn-20221670",
+    "name": "SDN Dayeuhluhur CBM",
+    "aliases": [
+      "SD Negeri Dayeuhluhur CBM",
+      "SDN Dayeuh Luhur CBM",
+      "SDN Sawahbera Dayeuhluhur"
+    ],
+    "area": "Jl. Sawahbera No. 21, Dayeuhluhur, Warudoyong, Kota Sukabumi",
+    "latitude": -6.9408,
+    "longitude": 106.9138,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221670"
+  },
+  {
+    "id": "npsn-20221622",
+    "name": "SMP Islam Fatahillah",
+    "aliases": [
+      "SMP Islam Fatahillah Sukabumi",
+      "SMP Fatahillah Sukabumi"
+    ],
+    "area": "Jl. Jenderal Ahmad Yani No. 329B, Kota Sukabumi",
+    "latitude": -6.9229,
+    "longitude": 106.935,
+    "category": "Sekolah & pendidikan",
+    "sector": "Timur",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221622"
+  },
+  {
+    "id": "npsn-20258135",
+    "name": "SDIT Adzkia 2 Sukabumi",
+    "aliases": [
+      "SDIT Adzkia 2 Cibeureum Hilir",
+      "SDIT Adzkia 2 Ciandam",
+      "SDIT Adzkia 2"
+    ],
+    "area": "Jl. Ciandam, Cibeureum Hilir, Cibeureum, Kota Sukabumi",
+    "latitude": -6.9264,
+    "longitude": 106.9458,
+    "category": "Sekolah & pendidikan",
+    "sector": "Timur",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20258135"
+  },
+  {
+    "id": "npsn-20202966",
+    "name": "SD Negeri Cisaat",
+    "aliases": [
+      "SDN Cisaat Rambay",
+      "SD Negeri Cisaat Rambay",
+      "SDN Cisaat Sukamantri"
+    ],
+    "area": "Jl. Raya Rambay No. 53, Sukamantri, Cisaat, Kabupaten Sukabumi",
+    "latitude": -6.91257,
+    "longitude": 106.8978133,
+    "category": "Sekolah & pendidikan",
+    "sector": "Barat",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20202966"
   }
 ]
