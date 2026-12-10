@@ -5,6 +5,105 @@ import net from "node:net";
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createHash, randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+const rawArgs = process.argv.slice(2);
+const singleFixture = rawArgs[0] === "--single-fixture";
+const args = singleFixture ? rawArgs.slice(1) : rawArgs;
+const explicitIsolation = args[0] === "--isolate-suites";
+const ciReleaseSuite =
+  process.env.CI === "true" &&
+  (args.length === 0 || args.some((arg) => arg.startsWith("--repeat-each=")));
+const browserCLI = "node_modules/@playwright/test/cli.js";
+const fixturePassword = "CustomerBrowserFixture#2026";
+
+function runIsolatedSuites(args) {
+  // Each browser/file/pass gets its own seeded SQLite database and server.
+  // Reusing a database makes independent suites share the real login counter.
+  const repeatArgs = args.filter((arg) => arg.startsWith("--repeat-each="));
+  const repeats = Number(repeatArgs[0]?.split("=")[1] ?? 1);
+  if (
+    repeatArgs.length > 1 ||
+    !Number.isSafeInteger(repeats) ||
+    repeats < 1 ||
+    repeats > 5
+  )
+    throw Error("Invalid isolated regression repeat count");
+  const filters = args.filter(
+    (arg) =>
+      !arg.startsWith("--repeat-each=") &&
+      arg !== "--workers=1" &&
+      arg !== "--retries=0",
+  );
+  if (filters.some((arg) => !arg.startsWith("--grep=")))
+    throw Error("Unsupported isolated regression filter");
+
+  const discovery = spawnSync(
+    process.execPath,
+    [browserCLI, "test", "--list", "--reporter=json", ...filters],
+    {
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+      windowsHide: true,
+      env: {
+        ...process.env,
+        SEED_DEMO_PASSWORD: fixturePassword,
+        BASE_URL: "http://127.0.0.1:1",
+        WARKOST_UAT_IOS: "1",
+        WARKOST_LOCATION_BROWSER_FIXTURES: "true",
+      },
+    },
+  );
+  if (discovery.status !== 0) throw Error("Browser test discovery failed");
+  const plan = new Map();
+  function visit(suite) {
+    for (const spec of suite.specs ?? []) {
+      for (const { projectName } of spec.tests) {
+        if (!spec.file || !projectName)
+          throw Error("Invalid browser test plan");
+        const key = JSON.stringify([projectName, spec.file]);
+        plan.set(key, (plan.get(key) ?? 0) + 1);
+      }
+    }
+    for (const child of suite.suites ?? []) visit(child);
+  }
+  for (const suite of JSON.parse(discovery.stdout).suites) visit(suite);
+  if (plan.size === 0) throw Error("No browser tests selected");
+
+  let passedBatches = 0;
+  let plannedTests = 0;
+  for (let pass = 0; pass < repeats; pass++) {
+    for (const [key, count] of plan) {
+      const [project, file] = JSON.parse(key);
+      const fileFilter = RegExp.escape(file);
+      plannedTests += count;
+      console.log(
+        `Isolated regression ${pass + 1}/${repeats}: ${project} / ${file} (${count} tests)`,
+      );
+      const run = spawnSync(
+        process.execPath,
+        [
+          fileURLToPath(import.meta.url),
+          "--single-fixture",
+          "--workers=1",
+          "--retries=0",
+          "--project=" + project,
+          ...filters,
+          fileFilter + "$",
+        ],
+        { stdio: "inherit", windowsHide: true },
+      );
+      if (run.status === 0) passedBatches++;
+    }
+  }
+  const batches = plan.size * repeats;
+  console.log(JSON.stringify({ plannedTests, batches, passedBatches }));
+  return passedBatches === batches ? 0 : 1;
+}
+
+if (!singleFixture && (explicitIsolation || ciReleaseSuite))
+  process.exit(runIsolatedSuites(explicitIsolation ? args.slice(1) : args));
+
 const root = path.resolve(".uat/release-regression-" + randomUUID());
 fs.mkdirSync(root, { recursive: true });
 const sha = execFileSync("git", ["rev-parse", "HEAD"], {
@@ -63,7 +162,7 @@ const env = {
   WEB_PUSH_VAPID_PUBLIC_KEY: "",
   WEB_PUSH_VAPID_PRIVATE_KEY: "",
   WEB_PUSH_CONTACT: "",
-  SEED_DEMO_PASSWORD: "CustomerBrowserFixture#2026",
+  SEED_DEMO_PASSWORD: fixturePassword,
   GEOLOCATION_EXTERNAL_ENABLED: "false",
   GEOLOCATION_TRUST_PROXY: "false",
   GEOAPIFY_API_KEY: "",
@@ -127,13 +226,12 @@ try {
     await new Promise((r) => setTimeout(r, 300));
   }
   if (!ready) throw Error("Regression server timeout");
-  const args = process.argv.slice(2);
   const selectors = args.length ? args : ["--workers=1", "--retries=0"];
   const output = fs.openSync(path.join(root, "browser.log"), "w");
   const child = spawn(
     process.execPath,
     [
-      "node_modules/@playwright/test/cli.js",
+      browserCLI,
       "test",
       ...selectors,
       "--reporter=line",
