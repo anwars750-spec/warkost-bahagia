@@ -103,6 +103,9 @@ export default function CustomerLocationPickerUx({
       ? `${latitude},${longitude}`
       : null;
   const currentQuote = quote?.pointKey === pointKey ? quote : null;
+  const areaPreview =
+    selected?.requiresPinConfirmation && !pointKey ? selected.areaPreview : null;
+
   const accountAddress = pickerContext.current?.address;
   const preferredAddress =
     pickerContext.current?.source === "account"
@@ -574,13 +577,26 @@ export default function CustomerLocationPickerUx({
           )}
           <CustomerPinMap
             point={pointKey ? selected : selected?.requiresPinConfirmation ? null : preferredPoint}
+            areaPreview={areaPreview}
             onPick={choosePin}
             onMoving={setMoving}
           />
           {screen === "confirm" && selected?.requiresPinConfirmation && !pointKey && (
             <section className="wloc-place-card" aria-label="Konfirmasi titik alamat">
               <strong>{selected.kind === "gang" ? "Gang ini hanya patokan, bukan titik alamat." : "Ini masih area, bukan titik alamat."}</strong>
-              <p>Geser atau ketuk peta ke titik antar, atau gunakan GPS saat berada di alamat tujuan.</p>
+              {areaPreview && (
+                <div aria-label="Perkiraan jarak area">
+                  <strong>
+                    {formatDistance(Math.floor(areaPreview.minKm * 10) / 10)}
+                    {" – "}
+                    {formatDistance(Math.ceil(areaPreview.maxKm * 10) / 10)}
+                  </strong>
+                  <small> dari Warkost · perkiraan garis lurus di area {areaPreview.context}, dalam jangkauan.</small>
+                </div>
+              )}
+              <p>{areaPreview
+                ? "Peta diarahkan ke area patokan, bukan alamat rumah. Pilih titik antar di peta untuk menghitung ongkir. GPS tidak wajib."
+                : "Geser atau ketuk peta ke titik antar, atau gunakan GPS saat berada di alamat tujuan."}</p>
               <button type="button" className="wloc-secondary" onClick={useCurrentLocation} disabled={locationBusy}>
                 {locationBusy ? "Mencari lokasimu..." : "Pakai GPS"}
               </button>

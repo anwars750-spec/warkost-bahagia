@@ -1,0 +1,5 @@
+# Local area map preview (Sukabumi)
+
+Picking a local area moves the map to a reference point and displays an approximate straight-line distance range from Warkost. The reference is not a delivery pin. For gang and kampung entries it is the matched administrative context unless a more precise point is separately verified. No quote or delivery point is set until the customer confirms a pin or chooses GPS. Exact landmark selection, delivery calculation and payment restrictions are unchanged.
+
+Reference polygons are from [BIG's desa/kelurahan boundary dataset](https://data.go.id/dataset/dataset/batas_desakel_ar1). Area distances are limited to the 10 km local delivery coverage. Some map focus points use verified matching [OpenStreetMap](https://www.openstreetmap.org/copyright) place references inside those boundaries. Neither the estimates nor area ranges are delivery charges, route distances, or administrative boundary determinations. Data is packaged locally; picking an area does not call an external geocoder.

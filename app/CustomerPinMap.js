@@ -41,14 +41,15 @@ function lineStyle(feature) {
   }
 }
 
-export default function CustomerPinMap({ point, onPick, onMoving }) {
+export default function CustomerPinMap({ point, areaPreview, onPick, onMoving }) {
   const host = useRef(null);
   const mapControl = useRef(null);
-  const props = useRef({ point, onPick, onMoving });
+  const props = useRef({ point, areaPreview, onPick, onMoving });
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState("loading");
   const [outsideCoverage, setOutsideCoverage] = useState(false);
-  props.current = { point, onPick, onMoving };
+  const [guideShown, setGuideShown] = useState(false);
+  props.current = { point, areaPreview, onPick, onMoving };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,11 +100,13 @@ export default function CustomerPinMap({ point, onPick, onMoving }) {
           Number.isFinite(position.longitude) &&
           bounds.contains([position.latitude, position.longitude]);
         const initial = props.current.point;
+        const initialGuide = !initial && withinBounds(props.current.areaPreview)
+          ? props.current.areaPreview : null;
         const center = withinBounds(initial)
           ? [initial.latitude, initial.longitude]
-          : outlet;
+          : initialGuide ? [initialGuide.latitude, initialGuide.longitude] : outlet;
         setOutsideCoverage(Boolean(initial && !withinBounds(initial)));
-        map.setView(center, 15);
+        map.setView(center, initialGuide ? 16 : 15);
         L.control
           .zoom({ zoomInTitle: "Perbesar peta", zoomOutTitle: "Perkecil peta" })
           .addTo(map);
@@ -167,6 +170,29 @@ export default function CustomerPinMap({ point, onPick, onMoving }) {
             iconAnchor: [18, 42],
           }),
         }).addTo(map);
+        const guide = L.circleMarker(center, {
+          color: "#326952", fillColor: "#a6c8b7", fillOpacity: 0.45,
+          radius: 12, weight: 2, interactive: false,
+        });
+        const showGuide = (position) => {
+          const withinGuide = withinBounds(position);
+          setGuideShown(Boolean(withinGuide));
+          if (!withinGuide) {
+            guide.remove();
+            if (!map.hasLayer(pin)) pin.addTo(map);
+            return;
+          }
+          const target = L.latLng(position.latitude, position.longitude);
+          pin.remove();
+          guide.setLatLng(target).addTo(map);
+          const label = document.createElement("span");
+          label.textContent = "Acuan area: " + position.context;
+          guide.unbindTooltip().bindTooltip(label, {
+            permanent: true, direction: "top", className: "wloc-map-outlet",
+          }).openTooltip();
+          map.setView(target, 16, { animate: false });
+        };
+        showGuide(initialGuide);
         const select = (latlng) => {
           props.current.onMoving(false);
           if (!bounds.contains(latlng)) {
@@ -180,6 +206,7 @@ export default function CustomerPinMap({ point, onPick, onMoving }) {
           }
           const latitude = Number(latlng.lat.toFixed(6));
           const longitude = Number(latlng.lng.toFixed(6));
+          showGuide(null);
           pin.setLatLng([latitude, longitude]);
           map.panInside(pin.getLatLng(), {
             paddingTopLeft: [35, 52],
@@ -198,7 +225,8 @@ export default function CustomerPinMap({ point, onPick, onMoving }) {
 
         mapControl.current = {
           selectCenter: () => select(map.getCenter()),
-          show(position) {
+          show(position, area) {
+            showGuide(position ? null : area);
             const isInBounds = withinBounds(position);
             setOutsideCoverage(Boolean(position && !isInBounds));
             if (!isInBounds) return;
@@ -228,8 +256,8 @@ export default function CustomerPinMap({ point, onPick, onMoving }) {
   }, [attempt]);
 
   useEffect(() => {
-    mapControl.current?.show(point);
-  }, [point?.latitude, point?.longitude]);
+    mapControl.current?.show(point, areaPreview);
+  }, [point?.latitude, point?.longitude, areaPreview]);
 
   return (
     <section className="wloc-map-picker" aria-label="Peta lokasi pengantaran">
@@ -243,6 +271,7 @@ export default function CustomerPinMap({ point, onPick, onMoving }) {
         role="region"
         aria-label="Peta interaktif Sukabumi"
         data-map-state={state}
+        data-map-focus={guideShown ? "area" : undefined}
         hidden={state === "error"}
       />
       {state === "loading" && <p role="status">Memuat peta lokasi…</p>}
