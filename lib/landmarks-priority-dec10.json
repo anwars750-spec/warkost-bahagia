@@ -1,0 +1,48 @@
+[
+  {
+    "id": "npsn-20221663",
+    "name": "SD Negeri Ciseureuh",
+    "aliases": [
+      "SDN Ciseureuh",
+      "SD Ciseureuh",
+      "SDN Ciseureuh Karang Tengah"
+    ],
+    "area": "Jl. Ciseureuh, Karang Tengah, Gunungpuyuh, Kota Sukabumi",
+    "latitude": -6.9094998,
+    "longitude": 106.9089374,
+    "category": "Sekolah & pendidikan",
+    "sector": "Barat",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/tabs.php?npsn=20221663"
+  },
+  {
+    "id": "npsn-20254130",
+    "name": "SMP Islam Terpadu Insan Mandiri",
+    "aliases": [
+      "SMP IT Insan Mandiri",
+      "SMPIT Insan Mandiri",
+      "Insan Mandiri"
+    ],
+    "area": "Jl. Pelabuhan II KM 5, Cipanengah, Lembursitu, Kota Sukabumi",
+    "latitude": -6.9564,
+    "longitude": 106.906,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20254130"
+  },
+  {
+    "id": "npsn-20221682",
+    "name": "SD Negeri Subangjaya 1",
+    "aliases": [
+      "SDN Subangjaya 1",
+      "SD N Subangjaya 1",
+      "SDN 1 Subangjaya",
+      "Subangjaya 1"
+    ],
+    "area": "Jl. R.A. Kosasih, Gang Terate, Subangjaya, Cikole, Kota Sukabumi",
+    "latitude": -6.9197,
+    "longitude": 106.9482,
+    "category": "Sekolah & pendidikan",
+    "sector": "Timur",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221682"
+  }
+]

@@ -10,8 +10,8 @@ const origin = { latitude: -6.9217, longitude: 106.9272 };
 test("gang index recognizes numbered aliases and requires a confirmed point", () => {
   const db = new DatabaseSync(path, { readOnly: true });
   const alleys = db.prepare("SELECT id,nama,desa FROM saran WHERE jenis='gang'").all();
-  assert.equal(alleys.length, 37);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM saran").get().n, 353);
+  assert.equal(alleys.length, 38);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM saran").get().n, 354);
   const index = createCombinedSearch({ path, origin, searchLandmarks: localLandmarkSuggestions });
   try {
     for (const alley of alleys) {
