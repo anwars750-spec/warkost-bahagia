@@ -142,6 +142,7 @@ test("local landmarks in four directions move the pin; external search remains o
       -6.92993688583374,
       106.90804290771484,
     ],
+    ["SDN Cikundul", /SDN Cikundul/, -6.9766, 106.9094],
     ["SDN 1 Cidadap Goalpara", /SD Negeri Cidadap I\b/, -6.8851, 106.9654],
     ["Parungseah", /Terminal Angkot Parungseah/, -6.882617, 106.919809],
     ["Puskesmas Cikundul", /Puskesmas Cikundul/, -6.9759559, 106.9101436],

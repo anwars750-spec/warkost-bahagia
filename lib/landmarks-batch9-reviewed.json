@@ -1,0 +1,266 @@
+[
+  {
+    "id": "b9-osm-node-5227863622",
+    "name": "Bank Mandiri Sukabumi Sudirman",
+    "aliases": [
+      "Mandiri Sudirman Sukabumi"
+    ],
+    "area": "Jl. Jenderal Sudirman No. 124, Warudoyong, Kota Sukabumi",
+    "latitude": -6.9211998,
+    "longitude": 106.9225435,
+    "category": "Fasilitas umum",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/5227863622"
+  },
+  {
+    "id": "b9-osm-way-1141865252",
+    "name": "Raja Seafood Gunungpuyuh",
+    "aliases": [
+      "Raja Seafood"
+    ],
+    "area": "Jl. Jenderal Sudirman, Gunungpuyuh, Kota Sukabumi",
+    "latitude": -6.91980895,
+    "longitude": 106.9186039,
+    "category": "Kafe & kuliner",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/way/1141865252"
+  },
+  {
+    "id": "npsn-20277177",
+    "name": "MAN 1 Kota Sukabumi",
+    "aliases": [
+      "MAN 1 Sukabumi Kota"
+    ],
+    "area": "Jl. Pramuka No. 4, Gedongpanjang, Citamiang, Kota Sukabumi",
+    "latitude": -6.9426,
+    "longitude": 106.9316,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/tabs.php?npsn=20277177"
+  },
+  {
+    "id": "npsn-20221636",
+    "name": "SD Negeri Genteng",
+    "aliases": [
+      "SDN Genteng Baros"
+    ],
+    "area": "Jl. Garuda No. 69, Baros, Kota Sukabumi",
+    "latitude": -6.9608,
+    "longitude": 106.9409,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221636"
+  },
+  {
+    "id": "npsn-20221672",
+    "name": "SD Negeri Lembursitu",
+    "latitude": -6.9612,
+    "longitude": 106.8917,
+    "area": "Jl. Pelabuhan II, Lembursitu, Kota Sukabumi",
+    "aliases": [
+      "SDN Lembur Situ"
+    ],
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221672"
+  },
+  {
+    "id": "npsn-20221454",
+    "name": "SDN Cicadas Girang",
+    "latitude": -6.9585,
+    "longitude": 106.926,
+    "area": "Jl. Tata Nugraha No. 79, Jayamekar, Baros, Kota Sukabumi",
+    "aliases": [
+      "SD Negeri Cicadas Girang"
+    ],
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221454"
+  },
+  {
+    "id": "npsn-20221634",
+    "name": "SDN Cikundul",
+    "latitude": -6.9766,
+    "longitude": 106.9094,
+    "area": "Jl. Merdeka II, Cikundul, Lembursitu, Kota Sukabumi",
+    "aliases": [
+      "SD Negeri Cikundul"
+    ],
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221634"
+  },
+  {
+    "id": "npsn-20221686",
+    "name": "SDN Sudajaya Hilir",
+    "aliases": [
+      "SDN Sudajayahilir",
+      "SD Negeri Sudajaya Hilir"
+    ],
+    "area": "Jl. Lingkar Selatan, Jayaraksa, Baros, Kota Sukabumi",
+    "latitude": -6.9508,
+    "longitude": 106.9334,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221686"
+  },
+  {
+    "id": "b9-osm-node-7902305386",
+    "name": "Ambassador Tour and Travel Sukabumi",
+    "aliases": [
+      "Ambassador Tour"
+    ],
+    "area": "Jl. R.E. Martadinata No. 78, Gunungparang, Kota Sukabumi",
+    "latitude": -6.9209528,
+    "longitude": 106.9345135,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902305386"
+  },
+  {
+    "id": "b9-osm-node-7428203789",
+    "name": "Apotek Indomedika",
+    "aliases": [
+      "Apotek Indo Medika"
+    ],
+    "area": "Jl. Rumah Sakit No. 8, Kota Sukabumi",
+    "latitude": -6.9145101,
+    "longitude": 106.9345504,
+    "category": "Kesehatan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7428203789"
+  },
+  {
+    "id": "b9-osm-node-6377823303",
+    "name": "Apotek Waras Medika Sukaraja",
+    "aliases": [
+      "Apotik Waras Medika"
+    ],
+    "area": "Jl. Raya Sukaraja No. 13, Sukaraja, Kabupaten Sukabumi",
+    "latitude": -6.9168709,
+    "longitude": 106.9670939,
+    "category": "Kesehatan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/6377823303"
+  },
+  {
+    "id": "b9-osm-node-7902306491",
+    "name": "DP3A Kabupaten Sukabumi",
+    "aliases": [
+      "Dinas Pemberdayaan Perempuan dan Perlindungan Anak Kabupaten Sukabumi",
+      "DP3A Siliwangi"
+    ],
+    "area": "Jl. Siliwangi No. 65, Cikole, Kota Sukabumi",
+    "latitude": -6.9176972,
+    "longitude": 106.9359988,
+    "category": "Instansi pemerintah",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902306491"
+  },
+  {
+    "id": "b9-osm-node-14288701701",
+    "name": "Darrell Printing Cikiray",
+    "aliases": [
+      "Darrell Printing",
+      "Percetakan Darrell Printing"
+    ],
+    "area": "Jl. Cikiray, Kota Sukabumi",
+    "latitude": -6.9225811,
+    "longitude": 106.9319185,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/14288701701"
+  },
+  {
+    "id": "b9-osm-node-6377823296",
+    "name": "Kantor Kecamatan Sukaraja",
+    "aliases": [
+      "Kantor Camat Sukaraja"
+    ],
+    "area": "Jl. Raya Sukaraja No. 187, Kabupaten Sukabumi",
+    "latitude": -6.9171995,
+    "longitude": 106.9730465,
+    "category": "Instansi pemerintah",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/6377823296"
+  },
+  {
+    "id": "b9-osm-node-7871336686",
+    "name": "Richeese Factory R.A. Kosasih",
+    "aliases": [
+      "Richeese Factory RA Kosasih"
+    ],
+    "area": "Jl. R.A. Kosasih, Sukabumi",
+    "latitude": -6.9219874,
+    "longitude": 106.9453637,
+    "category": "Kafe & kuliner",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871336686"
+  },
+  {
+    "id": "npsn-20202009",
+    "name": "SD Negeri 1 Pasirhalang",
+    "latitude": -6.917458190315,
+    "longitude": 106.968801555572,
+    "area": "Jl. Raya Sukaraja Km 5, Pasirhalang, Kabupaten Sukabumi",
+    "aliases": [
+      "SDN 1 Pasirhalang",
+      "SDN 1 Pasir Halang"
+    ],
+    "category": "Sekolah & pendidikan",
+    "sector": "Timur",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20202009"
+  },
+  {
+    "id": "b9-osm-node-7871336788",
+    "name": "Yakoi House of Koi",
+    "aliases": [
+      "House of Koi"
+    ],
+    "area": "Jl. R.A. Kosasih No. 45, Sukabumi",
+    "latitude": -6.919427,
+    "longitude": 106.9542074,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871336788"
+  },
+  {
+    "id": "b9-osm-node-7902306601",
+    "name": "Bubur Ayam Bunut Siliwangi",
+    "aliases": [
+      "Bubur Bunut Siliwangi"
+    ],
+    "area": "Jl. Siliwangi No. 93, Cikole, Kota Sukabumi",
+    "latitude": -6.9122774,
+    "longitude": 106.9349713,
+    "category": "Kafe & kuliner",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7902306601"
+  },
+  {
+    "id": "b9-osm-node-7909020686",
+    "name": "Kedai Bakmi Suryakencana",
+    "aliases": [
+      "Bakmi Surya Kencana"
+    ],
+    "area": "Jl. Suryakencana No. 50, Selabatu, Kota Sukabumi",
+    "latitude": -6.916776,
+    "longitude": 106.9311567,
+    "category": "Kafe & kuliner",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909020686"
+  },
+  {
+    "id": "b9-osm-node-7909020589",
+    "name": "Pride Palace Coffee and Eatery",
+    "aliases": [
+      "Pride Palace"
+    ],
+    "area": "Jl. Suryakencana No. 38, Kota Sukabumi",
+    "latitude": -6.9170528,
+    "longitude": 106.9305106,
+    "category": "Kafe & kuliner",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909020589"
+  }
+]
