@@ -1,0 +1,370 @@
+[
+  {
+    "id": "b8-osm-node-6377823299",
+    "name": "Puskesmas Sukaraja",
+    "aliases": [],
+    "area": "Jalan Raya Sukaraja, Sukabumi",
+    "latitude": -6.91724,
+    "longitude": 106.9711755,
+    "category": "Kesehatan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/6377823299"
+  },
+  {
+    "id": "b8-osm-node-6377823404",
+    "name": "TK Budi Arti",
+    "aliases": [],
+    "area": "Gg. Neglasari, Sukabumi",
+    "latitude": -6.9178585,
+    "longitude": 106.9672596,
+    "category": "Sekolah & pendidikan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/6377823404"
+  },
+  {
+    "id": "b8-osm-node-7871256789",
+    "name": "Aneka Ban",
+    "aliases": [],
+    "area": "National Rte 3, Sukabumi",
+    "latitude": -6.9230351,
+    "longitude": 106.9378008,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871256789"
+  },
+  {
+    "id": "b8-osm-node-7871274285",
+    "name": "Hotel Sukabumi Indah",
+    "aliases": [],
+    "area": "Jalan Ahmad Yani 254, Sukabumi",
+    "latitude": -6.9231375,
+    "longitude": 106.9331377,
+    "category": "Gedung & penginapan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871274285"
+  },
+  {
+    "id": "b8-osm-node-7871277288",
+    "name": "Mekar Jaya Ban",
+    "aliases": [],
+    "area": "Jl. R.A. Kosasih No.123, Sukabumi",
+    "latitude": -6.9223353,
+    "longitude": 106.9422372,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871277288"
+  },
+  {
+    "id": "b8-osm-node-7871336685",
+    "name": "Puskesmas Sukabumi",
+    "aliases": [],
+    "area": "Jl. R.A. Kosasih No.147, Sukabumi",
+    "latitude": -6.9216914,
+    "longitude": 106.9445412,
+    "category": "Kesehatan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871336685"
+  },
+  {
+    "id": "b8-osm-node-7880505305",
+    "name": "Inti Prima Motor",
+    "aliases": [],
+    "area": "Jl. Sudirman No.43, Sukabumi",
+    "latitude": -6.9200549,
+    "longitude": 106.9210964,
+    "category": "Toko & pasar",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/7880505305"
+  },
+  {
+    "id": "b8-osm-node-7880510594",
+    "name": "Citra Buana Indonesia",
+    "aliases": [],
+    "area": "Jl. KH. Ahmad Sanusi No.52, Sukabumi",
+    "latitude": -6.9173691,
+    "longitude": 106.9102897,
+    "category": "Sekolah & pendidikan",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/7880510594"
+  },
+  {
+    "id": "b8-osm-node-7902295585",
+    "name": "English Zone",
+    "aliases": [],
+    "area": "Jl. Siliwangi No.28, Sukabumi",
+    "latitude": -6.9215403,
+    "longitude": 106.935794,
+    "category": "Sekolah & pendidikan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902295585"
+  },
+  {
+    "id": "b8-osm-node-7902300091",
+    "name": "Bandung Photo Sukabumi",
+    "aliases": [
+      "Bandung Photo"
+    ],
+    "area": "Jalan Zaenal Zakse 18, Sukabumi",
+    "latitude": -6.921872,
+    "longitude": 106.9312072,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902300091"
+  },
+  {
+    "id": "b8-osm-node-7902305297",
+    "name": "Oke Print",
+    "aliases": [],
+    "area": "Ruko Graha Siliwangi, Jl. Siliwangi Blok A6-A7, Sukabumi",
+    "latitude": -6.9154607,
+    "longitude": 106.9361465,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902305297"
+  },
+  {
+    "id": "b8-osm-node-7902306793",
+    "name": "BPJS Kesehatan",
+    "aliases": [
+      "BPJS Kesehatan Cabang Sukabumi"
+    ],
+    "area": "Jl. Siliwangi No.120-122, Sukabumi",
+    "latitude": -6.9112058,
+    "longitude": 106.9355252,
+    "category": "Instansi pemerintah",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7902306793"
+  },
+  {
+    "id": "b8-osm-node-7902307886",
+    "name": "Daichi Salon",
+    "aliases": [],
+    "area": "Jl. Cikole Dalam No.36/40, Sukabumi",
+    "latitude": -6.9179384,
+    "longitude": 106.9323882,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902307886"
+  },
+  {
+    "id": "b8-osm-node-7909020488",
+    "name": "SMP Negeri 9 Kota Sukabumi",
+    "aliases": [
+      "SMPN 9",
+      "SMPN 9 Sukabumi"
+    ],
+    "area": "Jl. Suryakencana No. 60, Cikole, Kota Sukabumi",
+    "latitude": -6.9158715,
+    "longitude": 106.932486,
+    "category": "Sekolah & pendidikan",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909020488"
+  },
+  {
+    "id": "b8-osm-node-7909020494",
+    "name": "Mochi Kaswari Bakat Jaya",
+    "aliases": [],
+    "area": "Jl. Kaswari No.24, Sukabumi",
+    "latitude": -6.9114831,
+    "longitude": 106.9310925,
+    "category": "Toko & pasar",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909020494"
+  },
+  {
+    "id": "b8-osm-node-7909020588",
+    "name": "Dapoer Steak",
+    "aliases": [],
+    "area": "Jl. Surya Kencana No.37, Sukabumi",
+    "latitude": -6.9169641,
+    "longitude": 106.9301361,
+    "category": "Kafe & kuliner",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909020588"
+  },
+  {
+    "id": "b8-osm-node-7909020614",
+    "name": "Dunia Balita",
+    "aliases": [],
+    "area": "Jl. A. Yani No.26, Sukabumi",
+    "latitude": -6.9218706,
+    "longitude": 106.9245477,
+    "category": "Toko & pasar",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/7909020614"
+  },
+  {
+    "id": "b8-osm-node-7909020787",
+    "name": "Dinas Kesehatan Kota Sukabumi",
+    "aliases": [],
+    "area": "Jalan Surya Kencana 45, Sukabumi",
+    "latitude": -6.9157094,
+    "longitude": 106.9319138,
+    "category": "Instansi pemerintah",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909020787"
+  },
+  {
+    "id": "b8-osm-node-7909021589",
+    "name": "Brunch Recipe",
+    "aliases": [],
+    "area": "Jalan Surya Kencana 47, Sukabumi",
+    "latitude": -6.9146965,
+    "longitude": 106.9328088,
+    "category": "Kafe & kuliner",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909021589"
+  },
+  {
+    "id": "b8-osm-node-9800551991",
+    "name": "Horison Hotel Sukabumi",
+    "aliases": [],
+    "area": "Jl. Siliwangi No.68, Sukabumi",
+    "latitude": -6.9187078,
+    "longitude": 106.9369322,
+    "category": "Gedung & penginapan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/9800551991"
+  },
+  {
+    "id": "b8-osm-node-9800576099",
+    "name": "Arora Laser & Aesthetic Clinic",
+    "aliases": [],
+    "area": "Ruko Bounty, Jl. Siliwangi No.90 Blk GH, Sukabumi",
+    "latitude": -6.916531,
+    "longitude": 106.936157,
+    "category": "Kesehatan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/9800576099"
+  },
+  {
+    "id": "b8-osm-node-9814057350",
+    "name": "Hotel Permata Hijau",
+    "aliases": [],
+    "area": "Jl. Bhayangkara No.46, Sukabumi",
+    "latitude": -6.9161562,
+    "longitude": 106.9180508,
+    "category": "Gedung & penginapan",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/9814057350"
+  },
+  {
+    "id": "b8-osm-node-13431567604",
+    "name": "Like Earth Coffee",
+    "aliases": [],
+    "area": "Jl. Syamsudin. SH No.20-10, Sukabumi",
+    "latitude": -6.9179607,
+    "longitude": 106.9303702,
+    "category": "Kafe & kuliner",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/13431567604"
+  },
+  {
+    "id": "b8-osm-node-13697231403",
+    "name": "Abadi Jaya Aluminium",
+    "aliases": [],
+    "area": "Jalan Jenderal Sudirman 96, Sukabumi",
+    "latitude": -6.9204687,
+    "longitude": 106.9214157,
+    "category": "Toko & pasar",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/13697231403"
+  },
+  {
+    "id": "b8-osm-node-14288701901",
+    "name": "Mastercetak.id",
+    "aliases": [],
+    "area": "Jl. A. Yani, Sukabumi",
+    "latitude": -6.9228462,
+    "longitude": 106.9324049,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/14288701901"
+  },
+  {
+    "id": "b8-osm-way-285877979",
+    "name": "SMA Negeri 3 Sukabumi",
+    "aliases": [],
+    "area": "Jalan RA Kosasih 21, Sukabumi",
+    "latitude": -6.9205716,
+    "longitude": 106.94477225,
+    "category": "Sekolah & pendidikan",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/way/285877979"
+  },
+  {
+    "id": "b8-osm-way-327939929",
+    "name": "Puskesmas Selabatu",
+    "aliases": [],
+    "area": "Jl. Kenari No.3, Sukabumi",
+    "latitude": -6.91546865,
+    "longitude": 106.93132775000001,
+    "category": "Kesehatan",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/way/327939929"
+  },
+  {
+    "id": "b8-osm-way-735019300",
+    "name": "SMP Negeri 14 Kota Sukabumi",
+    "aliases": [
+      "SMP Negeri 14",
+      "SMPN 14 Sukabumi"
+    ],
+    "area": "Jl. Garuda No. 95, Baros, Kota Sukabumi",
+    "latitude": -6.96051595,
+    "longitude": 106.94124085,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://www.openstreetmap.org/way/735019300"
+  },
+  {
+    "id": "b8-osm-way-782884783",
+    "name": "Rumah Sakit Islam Assyifa",
+    "aliases": [],
+    "area": "Jl. Sudirman No.3, RT.01/RW.01, Sukabumi",
+    "latitude": -6.9189714,
+    "longitude": 106.91688195,
+    "category": "Kesehatan",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/way/782884783"
+  },
+  {
+    "id": "b8-osm-way-1067460653",
+    "name": "Kantor Kelurahan Cisarua",
+    "aliases": [],
+    "area": "Gg. Samsitirta No.45, Sukabumi",
+    "latitude": -6.920839450000001,
+    "longitude": 106.9401895,
+    "category": "Instansi pemerintah",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/way/1067460653"
+  },
+  {
+    "id": "b8-osm-way-1422949985",
+    "name": "SMP Negeri 13 Kota Sukabumi",
+    "aliases": [
+      "SMP Negeri 13 Sukabumi",
+      "SMPN 13 Sukabumi"
+    ],
+    "area": "Jl. Pelabuhan II Km 6, Lembursitu, Kota Sukabumi",
+    "latitude": -6.9585531,
+    "longitude": 106.8969512,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://www.openstreetmap.org/way/1422949985"
+  },
+  {
+    "id": "npsn-20221602",
+    "name": "SMP Negeri 12 Kota Sukabumi",
+    "aliases": [
+      "SMP Negeri 12 Sukabumi",
+      "SMPN 12 Sukabumi"
+    ],
+    "area": "Jl. Limusnunggal No. 289, Limusnunggal, Cibeureum, Kota Sukabumi",
+    "latitude": -6.9508,
+    "longitude": 106.9464,
+    "category": "Sekolah & pendidikan",
+    "sector": "Selatan",
+    "sourceRef": "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20221602"
+  }
+]
