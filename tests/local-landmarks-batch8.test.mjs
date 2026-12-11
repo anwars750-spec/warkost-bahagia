@@ -39,3 +39,18 @@ test("Batch 8 preserves prior MPP, Goalpara and three-result cap",()=>{
  assert.equal(look("Goalpara").length,3);
  assert.equal(look("SD").length,3);
 });
+
+test("Cisarua keeps the school and the new kelurahan within three suggestions", () => {
+  const result = localLandmarkSuggestions("Cisarua", origin);
+  assert.equal(result.length, 3);
+  assert.equal(new Set(result.map((point) => point.placeId)).size, 3);
+  assert.ok(result.some((point) => point.name === "Kantor Kelurahan Cisarua"));
+  const school = result.find((point) => point.name === "SD Negeri Cisarua");
+  assert.ok(school);
+  assert.deepEqual(
+    [school.latitude, school.longitude],
+    [-6.86991, 106.974393],
+  );
+  const dam = localLandmarkSuggestions("Bendungan Cisarua", origin)[0];
+  assert.equal(dam.name, "Bendungan Cisarua");
+});
