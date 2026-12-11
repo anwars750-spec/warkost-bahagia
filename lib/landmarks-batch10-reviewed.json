@@ -1,0 +1,241 @@
+[
+  {
+    "id": "b10-osm-node-5227870721",
+    "name": "Bank BJB Cabang Sukabumi Ahmad Yani",
+    "aliases": [
+      "BJB Ahmad Yani Sukabumi",
+      "BJB Cabang Ahmad Yani"
+    ],
+    "area": "Jl. Ahmad Yani No. 35A–37, Kota Sukabumi",
+    "latitude": -6.9214014,
+    "longitude": 106.9244431,
+    "category": "Fasilitas umum",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/5227870721"
+  },
+  {
+    "id": "b10-osm-node-7880507286",
+    "name": "Joglo Pasundan Ahmad Sanusi",
+    "aliases": [
+      "Joglo Pasundan Sukabumi"
+    ],
+    "area": "Jl. KH Ahmad Sanusi No. 15A, Kota Sukabumi",
+    "latitude": -6.9188238,
+    "longitude": 106.9142215,
+    "category": "Kafe & kuliner",
+    "sector": "Barat",
+    "sourceRef": "https://www.openstreetmap.org/node/7880507286"
+  },
+  {
+    "id": "b10-osm-node-6865967749",
+    "name": "Masjid Jami Al Muawanah Baros",
+    "aliases": [
+      "Masjid Al Muawanah Baros"
+    ],
+    "area": "Jl. Baros, Kota Sukabumi",
+    "latitude": -6.9656511,
+    "longitude": 106.9402903,
+    "category": "Tempat ibadah",
+    "sector": "Selatan",
+    "sourceRef": "https://www.openstreetmap.org/node/6865967749"
+  },
+  {
+    "id": "b10-osm-way-1124043311",
+    "name": "Masjid Raya Baiturrahim Lingkar Selatan",
+    "aliases": [
+      "Masjid Baiturrahim Lingkar Selatan",
+      "Baiturrahim Lingkar Selatan",
+      "Baiturrahim"
+    ],
+    "area": "Jl. Lingkar Selatan, Kota Sukabumi",
+    "latitude": -6.9516382,
+    "longitude": 106.93007825000001,
+    "category": "Tempat ibadah",
+    "sector": "Selatan",
+    "sourceRef": "https://www.openstreetmap.org/way/1124043311"
+  },
+  {
+    "id": "b10-osm-node-14288702701",
+    "name": "Ria Busana Harun Kabir",
+    "aliases": [
+      "Ria Busana Sukabumi Harun Kabir"
+    ],
+    "area": "Jl. Kapten Harun Kabir No. 26, Gunungparang, Kota Sukabumi",
+    "latitude": -6.9232136,
+    "longitude": 106.927754,
+    "category": "Toko & pasar",
+    "sector": "Selatan",
+    "sourceRef": "https://www.openstreetmap.org/node/14288702701"
+  },
+  {
+    "id": "b10-osm-node-13272563904",
+    "name": "Alam Sunda Sukabumi 2 Ahmad Yani",
+    "aliases": [
+      "Alam Sunda Sukabumi 2"
+    ],
+    "area": "Jl. Ahmad Yani No. 176, Kota Sukabumi",
+    "latitude": -6.9225134,
+    "longitude": 106.9294506,
+    "category": "Kafe & kuliner",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/13272563904"
+  },
+  {
+    "id": "b10-osm-node-7871277393",
+    "name": "Bank Sinarmas Cabang Sukabumi Kosasih",
+    "aliases": [
+      "Bank Sinarmas RA Kosasih"
+    ],
+    "area": "Jl. R.A. Kosasih No. 118, Kota Sukabumi",
+    "latitude": -6.9225853,
+    "longitude": 106.9425237,
+    "category": "Fasilitas umum",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871277393"
+  },
+  {
+    "id": "b10-osm-node-7871273686",
+    "name": "Bank Sinarmas KCP Ahmad Yani Sukabumi",
+    "aliases": [
+      "Bank Sinarmas Ahmad Yani"
+    ],
+    "area": "Jl. Ahmad Yani No. 235, Ruko No. 3, Kebonjati, Kota Sukabumi",
+    "latitude": -6.9225021,
+    "longitude": 106.9321554,
+    "category": "Fasilitas umum",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871273686"
+  },
+  {
+    "id": "b10-osm-node-7902307888",
+    "name": "Dago House Food and Coffee Bar",
+    "aliases": [
+      "Dago House Juanda"
+    ],
+    "area": "Jl. Ir. H. Juanda No. 5, Kota Sukabumi",
+    "latitude": -6.9200424,
+    "longitude": 106.9309821,
+    "category": "Kafe & kuliner",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902307888"
+  },
+  {
+    "id": "b10-osm-node-7908569185",
+    "name": "Guna Jaya Motor Martadinata",
+    "aliases": [
+      "Guna Jaya Motor Sukabumi"
+    ],
+    "area": "Jl. R.E. Martadinata No. 26, Kota Sukabumi",
+    "latitude": -6.9205444,
+    "longitude": 106.9289247,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7908569185"
+  },
+  {
+    "id": "b10-osm-node-7871256794",
+    "name": "Hello Thai Cafe Kosasih",
+    "aliases": [
+      "Hello Thai Sukabumi"
+    ],
+    "area": "Jl. R.A. Kosasih No. 54, Kota Sukabumi",
+    "latitude": -6.9229894,
+    "longitude": 106.9397728,
+    "category": "Kafe & kuliner",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871256794"
+  },
+  {
+    "id": "b10-osm-node-7902305389",
+    "name": "Imaji Foto Studio Siliwangi",
+    "aliases": [
+      "Imaji Foto Studio Sukabumi"
+    ],
+    "area": "Jl. Siliwangi No. 52, Kota Sukabumi",
+    "latitude": -6.9199452,
+    "longitude": 106.9359129,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902305389"
+  },
+  {
+    "id": "b10-osm-node-7902305394",
+    "name": "KaPeGePe Siliwangi",
+    "aliases": [
+      "Ka Pe Ge Pe Siliwangi"
+    ],
+    "area": "Jl. Siliwangi No. 73, Kota Sukabumi",
+    "latitude": -6.9169706,
+    "longitude": 106.9359301,
+    "category": "Kafe & kuliner",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7902305394"
+  },
+  {
+    "id": "b10-osm-node-7871485985",
+    "name": "Masjid Jami Addua Kosasih",
+    "aliases": [
+      "Masjid Jami Addu’a",
+      "Masjid Addua"
+    ],
+    "area": "Gang Addua, Jl. R.A. Kosasih, Kota Sukabumi",
+    "latitude": -6.9227488,
+    "longitude": 106.9418438,
+    "category": "Tempat ibadah",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7871485985"
+  },
+  {
+    "id": "b10-osm-node-13431567702",
+    "name": "Rumah Makan Sunda Rasa Siliwangi",
+    "aliases": [
+      "Sunda Rasa Siliwangi"
+    ],
+    "area": "Jl. Siliwangi No. 68, Kota Sukabumi",
+    "latitude": -6.9188759,
+    "longitude": 106.9361624,
+    "category": "Kafe & kuliner",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/13431567702"
+  },
+  {
+    "id": "b10-osm-node-13431567803",
+    "name": "Starbucks Siliwangi Sukabumi",
+    "aliases": [
+      "Starbucks Sukabumi"
+    ],
+    "area": "Jl. Siliwangi, Cikole, Kota Sukabumi",
+    "latitude": -6.9183355,
+    "longitude": 106.9363693,
+    "category": "Kafe & kuliner",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/13431567803"
+  },
+  {
+    "id": "b10-osm-node-7021202585",
+    "name": "Super Indo Subang Jaya",
+    "aliases": [
+      "Superindo Subang Jaya",
+      "Super Indo RA Kosasih"
+    ],
+    "area": "Jl. R.A. Kosasih RT 02/RW 07, Subang Jaya, Cikole, Kota Sukabumi",
+    "latitude": -6.9222937,
+    "longitude": 106.9444492,
+    "category": "Toko & pasar",
+    "sector": "Timur",
+    "sourceRef": "https://www.openstreetmap.org/node/7021202585"
+  },
+  {
+    "id": "b10-osm-node-7909021190",
+    "name": "Rumah Makan Ibu Bunut Suryakencana",
+    "aliases": [
+      "Ibu Bunut Surya Kencana"
+    ],
+    "area": "Jl. Suryakencana No. 72, Kota Sukabumi",
+    "latitude": -6.9147057,
+    "longitude": 106.9331876,
+    "category": "Kafe & kuliner",
+    "sector": "Utara",
+    "sourceRef": "https://www.openstreetmap.org/node/7909021190"
+  }
+]
