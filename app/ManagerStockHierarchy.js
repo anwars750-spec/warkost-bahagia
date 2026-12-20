@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { formatStockQuantity } from "../lib/product-units.mjs";
+import { parseStockEntry, stockEntryLabel } from "../lib/weight-entry.mjs";
 import styles from "./ManagerStockHierarchy.module.css";
 
 const isActive = (row) => row?.active === true || Number(row?.active) === 1;
@@ -42,6 +43,8 @@ export default function ManagerStockHierarchy({
   const [productStatus, setProductStatus] = useState("all");
   const [healthFilter, setHealthFilter] = useState("all");
   const [selectedProductId, setSelectedProductId] = useState(null);
+  const [adjustmentError, setAdjustmentError] = useState("");
+  useEffect(() => setAdjustmentError(""), [selectedProductId]);
   const [collapsedSubcategories, setCollapsedSubcategories] = useState(
     () => new Set(),
   );
@@ -203,9 +206,19 @@ export default function ManagerStockHierarchy({
     event.preventDefault();
     if (!selectedProduct) return;
     const form = new FormData(event.currentTarget);
+    let quantity;
+    try {
+      const unit = selectedProduct.stock_unit === "GRAM" ? form.get("entryUnit") : "PCS";
+      quantity = parseStockEntry(form.get("quantity"), unit, { signed: true, min: Number.MIN_SAFE_INTEGER });
+      if (!quantity) throw new RangeError("Jumlah penyesuaian tidak boleh nol.");
+    } catch (error) {
+      setAdjustmentError(error.message);
+      return;
+    }
+    setAdjustmentError("");
     const succeeded = await mutate("stock", {
       productId: selectedProduct.id,
-      quantity: Number(form.get("quantity")),
+      quantity,
       reason: form.get("reason"),
     });
     if (succeeded) setSelectedProductId(null);
@@ -516,18 +529,32 @@ export default function ManagerStockHierarchy({
               ))}
             </dl>
 
-            <form onSubmit={submitAdjustment}>
+            <form key={selectedProduct.id} onSubmit={submitAdjustment}>
+              {selectedProduct.stock_unit === "GRAM" && (
+                <label>
+                  Satuan input
+                  <select name="entryUnit" defaultValue="GRAM" onChange={(event) => {
+                    // Don't reinterpret a value typed with a different unit.
+                    event.target.form.elements.namedItem("quantity").value = "";
+                    setAdjustmentError("");
+                  }}>
+                    <option value="GRAM">Gram (g)</option>
+                    <option value="KG">Kilogram (kg)</option>
+                  </select>
+                </label>
+              )}
               <label>
-                Penyesuaian ({selectedProduct.stock_unit || "PCS"})
+                Penyesuaian {selectedProduct.stock_unit === "GRAM" ? "berat" : "(" + stockEntryLabel("PCS") + ")"}
                 <input
                   name="quantity"
-                  type="number"
-                  step="1"
-                  inputMode="numeric"
-                  placeholder="Contoh: +10 atau -5"
+                  inputMode={selectedProduct.stock_unit === "GRAM" ? "decimal" : "numeric"}
+                  placeholder={selectedProduct.stock_unit === "GRAM" ? "Contoh: +0,5 untuk menambah 0,5 kg" : "Contoh: +10 atau -5"}
+                  onChange={() => setAdjustmentError("")}
                   required
                 />
               </label>
+              {selectedProduct.stock_unit === "GRAM" && <small>1 kg = 1.000 g. Gunakan tanda minus untuk mengurangi stok.</small>}
+              {adjustmentError && <p role="alert">{adjustmentError}</p>}
               <label>
                 Alasan
                 <textarea

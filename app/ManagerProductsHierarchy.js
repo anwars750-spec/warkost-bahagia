@@ -6,6 +6,7 @@ import {
   productPriceLabel,
 } from "../lib/product-units.mjs";
 import styles from "./ManagerProductsHierarchy.module.css";
+import { parseStockEntry, productMinimumGrams, quantityOnUnitChange, stockEntryLabel } from "../lib/weight-entry.mjs";
 import { PRODUCT_BADGE_OPTIONS, productBadgePresentation } from "../lib/product-badges.mjs";
 
 const money = (value) => "Rp" + Number(value || 0).toLocaleString("id-ID");
@@ -42,6 +43,30 @@ function ProductForm({
       (isActive(row) || Number(row.id) === Number(product?.subcategory_id)),
   );
   const category = categories.find((row) => Number(row.id) === categoryId);
+  const isRaw = (row) => String(row?.name || "").trim().toLocaleLowerCase("id-ID") === "bahan baku";
+  const existingUnit = product?.stock_unit || null;
+  const [entryUnit, setEntryUnit] = useState(existingUnit === "GRAM" && Number(product?.price_unit_quantity) === 1000 && Number(product?.minimum_order_quantity) >= 1000 ? "KG" : existingUnit || (isRaw(category) ? "GRAM" : "PCS"));
+  const [entryError, setEntryError] = useState("");
+  const [quantities, setQuantities] = useState(() => ({
+    priceUnitQuantity: entryUnit === "KG" ? "1" : String(product?.price_unit_quantity || 1),
+    minimumOrderQuantity: entryUnit === "KG" ? String(Number(product?.minimum_order_quantity ?? 1000) / 1000).replace(".", ",") : String(product?.minimum_order_quantity || 1),
+    orderStepQuantity: entryUnit === "KG" ? String(Number(product?.order_step_quantity ?? 1000) / 1000).replace(".", ",") : String(product?.order_step_quantity || 1),
+    lowStockThreshold: entryUnit === "KG" ? String(Number(product?.low_stock_threshold ?? 5) / 1000).replace(".", ",") : String(product?.low_stock_threshold ?? 5),
+  }));
+  const effectiveUnit = !product && isRaw(category) && entryUnit === "PCS" ? "GRAM" : entryUnit;
+  function changeUnit(next) {
+    if (next === effectiveUnit) return;
+    setEntryError("");
+    try {
+      const values = Object.fromEntries(Object.entries(quantities).map(([key, raw]) => [
+        key, quantityOnUnitChange(key, raw, effectiveUnit, next, !product),
+      ]));
+      setQuantities(values);
+      setEntryUnit(next);
+    } catch (error) {
+      setEntryError(error.message);
+    }
+  }
 
   return (
     <form
@@ -49,6 +74,16 @@ function ProductForm({
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
+        let canonical;
+        try {
+          canonical = Object.fromEntries(Object.entries(quantities).map(([key, raw]) => [
+            key, key === "minimumOrderQuantity" ? productMinimumGrams(raw, effectiveUnit) : parseStockEntry(raw, effectiveUnit, { min: key === "lowStockThreshold" ? 0 : 1 }),
+          ]));
+        } catch (error) {
+          setEntryError(error.message);
+          return;
+        }
+        setEntryError("");
         onSave(
           {
             ...(product ? { id: product.id } : {}),
@@ -60,11 +95,9 @@ function ProductForm({
               ? Number(form.get("subcategoryId"))
               : null,
             imageUrl: form.get("imageUrl"),
-            stockUnit: form.get("stockUnit"),
-            priceUnitQuantity: Number(form.get("priceUnitQuantity")),
-            minimumOrderQuantity: Number(form.get("minimumOrderQuantity")),
-            orderStepQuantity: Number(form.get("orderStepQuantity")),
-            lowStockThreshold: Number(form.get("lowStockThreshold")),
+            stockUnit: effectiveUnit === "KG" ? "GRAM" : effectiveUnit,
+            sellingWeightUnit: effectiveUnit,
+            ...canonical,
             unlimitedStock: form.get("unlimitedStock") === "on",
             badgeType: form.get("badgeType") || null,
             active: form.get("active") === "on",
@@ -169,56 +202,39 @@ function ProductForm({
         </label>
 
         <label>
-          Satuan
-          <select name="stockUnit" defaultValue={product?.stock_unit || "PCS"}>
-            <option value="PCS">PCS</option>
-            <option value="GRAM">GRAM</option>
+          Satuan input
+          <select name="stockUnit" value={effectiveUnit} onChange={(event) => changeUnit(event.target.value)}>
+            {(!isRaw(category) || existingUnit === "PCS") && <option value="PCS">PCS</option>}
+            {!(isRaw(category) && existingUnit === "PCS") && <option value="GRAM">Gram (g)</option>}
+            {!(isRaw(category) && existingUnit === "PCS") && (isRaw(category) || effectiveUnit !== "PCS") && <option value="KG">Kilogram (kg)</option>}
           </select>
+          {effectiveUnit !== "PCS" && <small>Berat stok tetap disimpan dalam gram. 1 kg = 1.000 g.</small>}
+          {effectiveUnit === "KG" && <small>Minimum pembelian paling sedikit 1 kg.</small>}
+          {existingUnit === "PCS" && isRaw(category) && <small>Stok lama tetap memakai PCS. Jangan ubah basis stok tanpa konversi data.</small>}
         </label>
 
-        <label>
-          Harga per kuantitas
-          <input
-            name="priceUnitQuantity"
-            type="number"
-            min="1"
-            required
-            defaultValue={product?.price_unit_quantity || 1}
-          />
-        </label>
-
-        <label>
-          Minimum order
-          <input
-            name="minimumOrderQuantity"
-            type="number"
-            min="1"
-            required
-            defaultValue={product?.minimum_order_quantity || 1}
-          />
-        </label>
-
-        <label>
-          Step order
-          <input
-            name="orderStepQuantity"
-            type="number"
-            min="1"
-            required
-            defaultValue={product?.order_step_quantity || 1}
-          />
-        </label>
-
-        <label>
-          Alert stok rendah
-          <input
-            name="lowStockThreshold"
-            type="number"
-            min="0"
-            required
-            defaultValue={product?.low_stock_threshold ?? 5}
-          />
-        </label>
+        {[
+          ["priceUnitQuantity", "Harga per kuantitas"],
+          ["minimumOrderQuantity", "Minimum order"],
+          ["orderStepQuantity", "Kelipatan order"],
+          ["lowStockThreshold", "Batas stok rendah"],
+        ].map(([key, label]) => (
+          <label key={key}>
+            {label} ({stockEntryLabel(effectiveUnit)})
+            <input
+              name={key}
+              inputMode={effectiveUnit === "KG" ? "decimal" : "numeric"}
+              required
+              value={quantities[key]}
+              onChange={(event) => {
+                const value = event.target.value;
+                setQuantities((current) => ({ ...current, [key]: value }));
+                setEntryError("");
+              }}
+            />
+          </label>
+        ))}
+        {entryError && <p className="wide" role="alert">{entryError}</p>}
 
         <label className="wide">
           URL gambar / media internal

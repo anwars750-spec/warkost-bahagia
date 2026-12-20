@@ -1,3 +1,4 @@
+import { adminOrderDayScope } from "../../../lib/admin-order-day.mjs";
 import { prepareMidtransCheckout } from "../../../lib/midtrans-reconciliation.mjs";
 import { BUSINESS_IDENTITY } from "../../../lib/business-identity.mjs";
 import { authStage, withAuthTimings, withCheckoutTimings } from "../../../lib/auth-timing.mjs";
@@ -353,6 +354,10 @@ async function getAction(request, { params }) {
       if (rawBefore !== null && !Number.isSafeInteger(before))
         throw new DomainError("Cursor pesanan tidak valid");
       const bound = before === null ? "" : " AND o.id<?";
+      const requestedScope = request.nextUrl.searchParams.get("scope");
+      if (requestedScope && (user.role !== "ADMIN" || !["operations", "history"].includes(requestedScope)))
+        throw new DomainError("Lingkup pesanan tidak valid");
+      const adminScope = adminOrderDayScope(requestedScope);
       let orders;
       if (user.role === "CUSTOMER")
         orders = await store.all(
@@ -374,8 +379,10 @@ async function getAction(request, { params }) {
       else
         orders = await store.all(
           "SELECT o.*,u.name customer_name,a.detail address,p.method,p.status payment_status,p.amount payment_amount,d.driver_id,s.id settlement_id,s.status settlement_status,s.expected_amount,s.cash_amount,s.evidence_reference,s.submitted_at,s.admin_verifier_id,s.verified_at,s.discrepancy_amount,(SELECT status FROM order_stations WHERE order_id=o.id AND station='KITCHEN') kitchen_status,(SELECT status FROM order_stations WHERE order_id=o.id AND station='CASHIER') cashier_status FROM orders o JOIN users u ON u.id=o.customer_id JOIN addresses a ON a.id=o.address_id JOIN payments p ON p.order_id=o.id LEFT JOIN deliveries d ON d.order_id=o.id LEFT JOIN cod_settlements s ON s.order_id=o.id WHERE 1=1" +
+            adminScope.sql +
             bound +
             " ORDER BY o.id DESC LIMIT 26",
+          ...adminScope.params,
           ...(before === null ? [] : [before]),
         );
       const hasMore = orders.length > 25;

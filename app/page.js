@@ -40,6 +40,7 @@ import {
   adminStatusGroup,
 } from "./AdminPresentation";
 import AdminCodLauncherButton from "./AdminCodLauncherButton";
+import { jakartaOrderDayKey, scopedAdminOrderRoute } from "../lib/admin-order-day.mjs";
 import ConversationChat from "./ConversationChat";
 import ManagerControlCenter from "./ManagerControlCenter";
 import OwnerCustomersCenter from "./OwnerCustomersCenter";
@@ -318,6 +319,8 @@ export default function App() {
     [orderFilter, setOrderFilter] = useState("all"),
     [adminOrderFilter, setAdminOrderFilter] = useState("all"),
     [adminOrderSearch, setAdminOrderSearch] = useState(""),
+    [adminOrderScope, setAdminOrderScope] = useState("operations"),
+    [adminScopedOrders, setAdminScopedOrders] = useState(null),
     [notificationFilter, setNotificationFilter] = useState("all"),
     [lastCreatedOrderId, setLastCreatedOrderId] = useState(null),
     [focusedOrderId, setFocusedOrderId] = useState(null),
@@ -940,6 +943,41 @@ export default function App() {
     activateProductCard(event, product);
   }
   const role = user?.role;
+  const adminScopeRequest = useRef(0);
+  const adminScopeLoadingMore = useRef(false);
+  useEffect(() => {
+    if (role !== "ADMIN" || view !== "orders") return;
+    const controller = new AbortController();
+    let currentDay = jakartaOrderDayKey();
+    const loadScope = async () => {
+      const requestId = ++adminScopeRequest.current;
+      try {
+        const data = await api(scopedAdminOrderRoute(adminOrderScope), undefined, controller.signal);
+        if (!controller.signal.aborted && requestId === adminScopeRequest.current)
+          setAdminScopedOrders({ ...data, scope: adminOrderScope });
+      } catch (error) {
+        if (!controller.signal.aborted && requestId === adminScopeRequest.current)
+          setError(error.message);
+      }
+    };
+    const refreshOnDateChange = () => {
+      const day = jakartaOrderDayKey();
+      if (day !== currentDay) {
+        currentDay = day;
+        setAdminScopedOrders(null);
+        void loadScope();
+      }
+    };
+    const rolloverTimer = window.setInterval(refreshOnDateChange, 5000);
+    document.addEventListener("visibilitychange", refreshOnDateChange);
+    void loadScope();
+    return () => {
+      controller.abort();
+      adminScopeRequest.current++;
+      window.clearInterval(rolloverTimer);
+      document.removeEventListener("visibilitychange", refreshOnDateChange);
+    };
+  }, [role, view, adminOrderScope, orders]);
   const isGuest = Boolean(user?.isGuest);
   useEffect(() => {
     setItemNotes((notes) => {
@@ -953,6 +991,7 @@ export default function App() {
   useEffect(() => {
     if (role !== "ADMIN") return;
     const resetAdminOrderView = () => {
+      setAdminOrderScope("operations");
       setAdminOrderFilter("all");
       setAdminOrderSearch("");
     };
@@ -1010,9 +1049,11 @@ export default function App() {
           if (orderFilter === "cancelled") return order.status === "CANCELLED";
           return true;
         });
-  const adminCounts = adminOrderCounts(orders);
+  const currentAdminOrders = adminScopedOrders?.scope === adminOrderScope ? adminScopedOrders : null;
+  const adminRows = currentAdminOrders?.orders ?? [];
+  const adminCounts = adminOrderCounts(adminRows);
   const adminVisibleOrders = filterAdminOrders(
-    orders,
+    adminRows,
     adminOrderFilter,
     adminOrderSearch,
   );
@@ -3960,6 +4001,17 @@ export default function App() {
             )}
             {role === "ADMIN" && (
               <section id="admin-order-tools" className="admin-order-tools">
+                <div className="admin-order-filters" aria-label="Tanggal pesanan">
+                  {[["operations", "Hari ini + aktif"], ["history", "Riwayat"]].map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={adminOrderScope === key}
+                      className={adminOrderScope === key ? "active" : ""}
+                      onClick={() => {
+                        setAdminOrderScope(key);
+                        setAdminOrderFilter("all");
+                        setAdminOrderSearch("");
+                      }}>{label}</button>
+                  ))}
+                </div>
                 <label className="admin-order-search">
                   <span className="admin-svg-icon admin-search-icon">
                     <SearchIcon />
@@ -4075,7 +4127,10 @@ export default function App() {
                 </p>
               </div>
             )}
-            {nextOrderCursor && (
+            {role === "ADMIN" && !currentAdminOrders && (
+              <p role="status">Memuat daftar pesanan...</p>
+            )}
+            {(role === "ADMIN" ? currentAdminOrders?.nextCursor : nextOrderCursor) && (
               <button
                 className="refresh"
                 disabled={busy}
@@ -4083,6 +4138,23 @@ export default function App() {
                   setBusy(true);
                   setError("");
                   try {
+                    if (role === "ADMIN") {
+                      if (adminScopeLoadingMore.current) return;
+                      adminScopeLoadingMore.current = true;
+                      const requestId = adminScopeRequest.current;
+                      try {
+                        const page = await api(scopedAdminOrderRoute(adminOrderScope, currentAdminOrders.nextCursor));
+                        if (requestId === adminScopeRequest.current)
+                          setAdminScopedOrders((current) => {
+                            if (current?.scope !== adminOrderScope) return current;
+                            const known = new Set(current.orders.map((order) => order.id));
+                            return { ...current, nextCursor: page.nextCursor, orders: [
+                              ...current.orders, ...page.orders.filter((order) => !known.has(order.id)),
+                            ] };
+                          });
+                      } finally { adminScopeLoadingMore.current = false; }
+                      return;
+                    }
                     const page = await api("orders?before=" + nextOrderCursor);
                     setOrders((current) => {
                       const known = new Set(current.map((order) => order.id));
