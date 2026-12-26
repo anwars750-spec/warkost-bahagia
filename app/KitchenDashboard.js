@@ -37,6 +37,7 @@ function formatTime(value) {
   const date = parseOrderDate(value);
   if (!date) return "-";
   return date.toLocaleTimeString("id-ID", {
+    timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -166,7 +167,7 @@ function KitchenOrderCard({ order, details, now, busy, onAction }) {
       </div>
 
       <div className="kitchen-order-meta">
-        <span>Delivery</span>
+        <span>{order.fulfillment_type === "PICKUP" ? (order.pickup_method === "OJOL" ? "Pickup Ojol" : "Ambil di tempat") : "Delivery"}</span>
         {isMixed && <span className="mixed">Mixed order</span>}
       </div>
 

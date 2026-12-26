@@ -362,7 +362,7 @@ test("guest dapat menjelajah storefront dan diarahkan login saat memesan", async
   await expect(loginCard).toBeVisible();
   await expect(registerCard).not.toBeVisible();
   await loginCard
-    .getByRole("button", { name: "Belum punya akun? Daftar Akun" })
+    .getByRole("button", { name: "Belum punya akun? Daftar sekarang dan nikmati promo menarik!" })
     .click();
   await expect(registerCard).toBeVisible();
   await expect(loginCard).not.toBeVisible();

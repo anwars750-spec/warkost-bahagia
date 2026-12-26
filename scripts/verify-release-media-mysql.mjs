@@ -42,6 +42,13 @@ const migrated = spawnSync(process.execPath, ["scripts/migrate-mysql.mjs"], {
   encoding: "utf8",
 });
 if (migrated.status !== 0) throw Error("Disposable fixture migration failed");
+assert.match(migrated.stdout, /Migrasi diterapkan: 039_pickup_ojol.sql/);
+const repeated = spawnSync(process.execPath, ["scripts/migrate-mysql.mjs"], {
+  env: process.env,
+  encoding: "utf8",
+});
+assert.equal(repeated.status, 0, "Repeated migration must be safe");
+assert.match(repeated.stdout, /Sudah diterapkan: 039_pickup_ojol.sql/);
 const store = await import("../lib/store.mjs");
 const { storeImageAsset, readImage } = await import("../lib/media.mjs");
 try {
@@ -63,6 +70,16 @@ try {
   await store.run(
     "INSERT INTO deliveries(id,order_id,driver_id) VALUES(1,1,3)",
   );
+  await store.run(
+    "INSERT INTO orders(id,customer_id,address_id,total,fulfillment_type,pickup_method,delivery_fee) VALUES(2,2,1,25000,'PICKUP','OJOL',0)",
+  );
+  const legacy = await store.get("SELECT pickup_method FROM orders WHERE id=1");
+  const ojol = await store.get("SELECT fulfillment_type,pickup_method,delivery_fee FROM orders WHERE id=2");
+  assert.equal(legacy.pickup_method, null);
+  assert.equal(ojol.fulfillment_type, "PICKUP");
+  assert.equal(ojol.pickup_method, "OJOL");
+  assert.equal(Number(ojol.delivery_fee), 0);
+  console.log("MYSQL 039 PASS: migration, rerun, legacy NULL, pickup OJOL enum and zero fee");
   const file = new File(
     [
       await sharp({
@@ -108,6 +125,7 @@ try {
         "private proof ownership",
         "unrelated role denied",
         "proof publication denied",
+        "pickup method migration and persistence",
       ],
       realProviderCalls: 0,
     }),

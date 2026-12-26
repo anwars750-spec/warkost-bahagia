@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+process.env.DATABASE_PATH=path.join(fs.mkdtempSync(path.join(os.tmpdir(),"warkost-ojol-")),"db.sqlite");
+process.env.PAYMENT_PROVIDER_MODE="simulation";
+process.env.WARKOST_DIRECT_DELIVERY_ENABLED="false";
+process.env.PAYMENT_WEBHOOK_SECRET="pickup-ojol-test-secret-with-more-than-32-characters";
+const {db}=await import("../lib/db.mjs");
+const {createOrder,quoteDelivery,listDriverOrders,claimDelivery,completePickupOrder}=await import("../lib/domain.mjs");
+const {ensurePickupAddress}=await import("../lib/pickup.mjs");
+const {enqueueOrderPrintJobs}=await import("../lib/print-queue.mjs");
+const {renderEscPos}=await import("../lib/print-escpos.mjs");
+const store=await import("../lib/store.mjs");
+const database=db();
+database.exec(`INSERT INTO users(id,name,email,password_hash,role) VALUES(1,'Customer','customer@ojol.test','x','CUSTOMER'),(2,'Admin','admin@ojol.test','x','ADMIN'),(3,'Driver','driver@ojol.test','x','DRIVER');
+INSERT INTO addresses(id,user_id,label,detail,latitude,longitude) VALUES(1,1,'Rumah','alamat sintetis',-6.92,106.92);
+INSERT INTO categories(id,name) VALUES(1,'Food');
+INSERT INTO products(id,category_id,name,price,prep_station,stock_quantity) VALUES(1,1,'Nasi',20000,'KITCHEN',100),(2,1,'Kopi',5000,'CASHIER',100);`);
+const customer={id:1,role:"CUSTOMER"}, admin={id:2,role:"ADMIN"}, driver={id:3,role:"DRIVER"};
+const pickup=await ensurePickupAddress(customer.id);
+const orderInput={addressId:pickup.id,fulfillmentType:"PICKUP",pickupMethod:"OJOL",method:"QRIS",items:[{productId:1,quantity:1},{productId:2,quantity:1}],idempotencyKey:crypto.randomUUID()};
+test("direct delivery paused at server, existing pickup options and idempotency remain safe",async()=>{
+  await assert.rejects(quoteDelivery(customer,1),/Delivery Warkost sementara/);
+  await assert.rejects(createOrder(customer,{...orderInput,fulfillmentType:"DELIVERY",pickupMethod:null,addressId:1}),/Delivery Warkost sementara/);
+  await assert.rejects(createOrder(customer,{...orderInput,method:"CASH"}),/wajib dibayar QRIS/);
+  await assert.rejects(createOrder(customer,{...orderInput,pickupMethod:"FAKE"}),/Metode pickup tidak valid/);
+  const o=await createOrder(customer,{...orderInput,deliveryFee:9000});
+  assert.equal(o.pickupMethod,"OJOL");
+  assert.equal(o.deliveryFee,0);
+  assert.equal(o.total,25000);
+  assert.equal(database.prepare("SELECT pickup_method FROM orders WHERE id=?").get(o.id).pickup_method,"OJOL");
+  assert.equal((await createOrder(customer,orderInput)).replayed,true);
+  await assert.rejects(createOrder(customer,{...orderInput,pickupMethod:"SELF"}),/keranjang berbeda/);
+  // Disposable fixture only: ready and paid; no real payment or provider interaction.
+  database.prepare("UPDATE orders SET status='READY' WHERE id=?").run(o.id);
+  database.prepare("UPDATE payments SET status='PAID' WHERE order_id=?").run(o.id);
+  assert.equal((await listDriverOrders(driver)).some(x=>x.id===o.id),false);
+  await assert.rejects(claimDelivery(driver,o.id),/tidak membutuhkan driver/);
+  await store.transaction(tx=>enqueueOrderPrintJobs(tx,o.id,admin.id,true));
+  const jobs=database.prepare("SELECT * FROM print_jobs WHERE order_id=? ORDER BY station").all(o.id);
+  assert.equal(jobs.length,2);
+  for(const job of jobs) {
+    const p=JSON.parse(job.payload_json);
+    const text=renderEscPos(p,job.station,{cutMode:"PARTIAL"}).toString("ascii");
+    assert.match(text,/PICKUP OJOL/);
+    assert.match(text,/Masuk: .* WIB/);
+    if(job.station==="KITCHEN") assert.doesNotMatch(text,/Kopi|Subtotal|Total/);
+    else assert.match(text,/Kopi/);
+  }
+  assert.equal((await completePickupOrder(admin,o.id)).status,"DELIVERED");
+  const self=await createOrder(customer,{...orderInput,pickupMethod:"SELF",idempotencyKey:crypto.randomUUID()});
+  assert.equal(self.pickupMethod,"SELF");assert.equal(self.deliveryFee,0);
+});

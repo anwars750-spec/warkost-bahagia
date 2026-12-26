@@ -116,3 +116,19 @@ test("akun driver dilindungi, tugas aktif mencegah nonaktif, sesi dicabut saat d
     driver.id,
   );
 });
+
+test("Owner can deactivate Admin/Manager while preserving history and revoking sessions", async () => {
+  const {setStaffActive,createStaff} = await import("../lib/staff.mjs");
+  const staff = await createStaff(owner,{role:"ADMIN",name:"Test Admin",email:"archive@t.test",password:"a-very-long-password"});
+  const token = await issueSession({id:staff.id,role:"ADMIN"});
+  const request = {cookies:{get:()=>({value:token})}};
+  assert.equal((await currentUser(request)).id,staff.id);
+  await assert.rejects(setStaffActive(admin,staff.id,false),/Akses/);
+  await assert.rejects(setStaffActive(owner,owner.id,false),/tidak ditemukan/);
+  await setStaffActive(owner,staff.id,false);
+  assert.equal(await currentUser(request),null);
+  assert.equal(database.prepare("SELECT active FROM users WHERE id=?").get(staff.id).active,0);
+  await setStaffActive(owner,staff.id,true);
+  assert.equal(await currentUser(request),null);
+  assert.equal(database.prepare("SELECT active FROM users WHERE id=?").get(staff.id).active,1);
+});

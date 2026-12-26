@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { formatPrintOrderTime } from "../lib/print-order-time.mjs";
 import { AdminIcon } from "./AdminPresentation";
 const ACTIVE_STATES = new Set(["QUEUED", "PENDING", "CLAIMED", "PRINTING"]);
 const SUCCESS_STATES = new Set(["CONFIRMED"]);
@@ -581,6 +582,8 @@ export default function AdminPrinterView({ role = "ADMIN" }) {
                   aria-label="Tiket pesanan"
                 >
                   <h4>{displayOrder(selected)}</h4>
+                  <p>{selectedTicket.fulfillmentType === "PICKUP" ? (selectedTicket.pickupMethod === "OJOL" ? "PICKUP OJOL" : "AMBIL DI TEMPAT") : "DELIVERY"}</p>
+                  {formatPrintOrderTime(selectedTicket.createdAt) && <p>Masuk: {formatPrintOrderTime(selectedTicket.createdAt)}</p>}
                   <ul>
                     {selectedTicket.items.map((item, index) => (
                       <li key={index}>
@@ -600,12 +603,10 @@ export default function AdminPrinterView({ role = "ADMIN" }) {
                           "id-ID",
                         )}
                       </p>
-                      <p>
+                      {selectedTicket.fulfillmentType === "DELIVERY" && <p>
                         Ongkir Rp
-                        {Number(selectedTicket.deliveryFee).toLocaleString(
-                          "id-ID",
-                        )}
-                      </p>
+                        {Number(selectedTicket.deliveryFee).toLocaleString("id-ID")}
+                      </p>}
                       <p>
                         Total Rp
                         {Number(selectedTicket.total).toLocaleString("id-ID")}

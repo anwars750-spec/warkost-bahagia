@@ -211,17 +211,17 @@ export default function OwnerStaffCenter() {
     }
   }
 
-  async function toggleDriver(member) {
+  async function toggleStaff(member) {
+    const next = Number(member.active) !== 1;
+    if (!next && !window.confirm("Nonaktifkan akses " + member.name + "? Riwayat transaksi tetap disimpan.")) return;
     setSaving(true);
     setError("");
     setMessage("");
-    const next = Number(member.active) !== 1;
     try {
-      await request("driver-active", {
-        method: "POST",
-        body: JSON.stringify({ id: member.id, active: next }),
-      });
-      setMessage(`Driver ${member.name} ${next ? "diaktifkan" : "dinonaktifkan"}.`);
+      const options = {method:"POST",body:JSON.stringify({id:member.id,active:next})};
+      if (member.role === "DRIVER") await request("driver-active", options);
+      else await request("staff-active", options);
+      setMessage(`Staf ${member.name} ${next ? "diaktifkan" : "dinonaktifkan"}.`);
       await load();
     } catch (caught) {
       setError(caught.message);
@@ -292,8 +292,8 @@ export default function OwnerStaffCenter() {
                   {["MANAGER", "ADMIN"].includes(member.role) && (
                     <button type="button" onClick={() => { setResetTarget(member); setResetPassword(""); setResetConfirm(""); setError(""); }}>Reset Password</button>
                   )}
-                  {member.role === "DRIVER" && (
-                    <button type="button" className={active ? "danger" : "primary"} disabled={saving} onClick={() => toggleDriver(member)}>
+                  {ROLES.includes(member.role) && (
+                    <button type="button" className={active ? "danger" : "primary"} disabled={saving} onClick={() => toggleStaff(member)}>
                       {active ? "Nonaktifkan" : "Aktifkan"}
                     </button>
                   )}
@@ -307,7 +307,7 @@ export default function OwnerStaffCenter() {
 
       <section className="osc-security-note">
         <strong>Kontrol keamanan</strong>
-        <p>Reset password Manager/Admin mencabut sesi lama. Driver yang masih memiliki pengantaran aktif tidak dapat dinonaktifkan.</p>
+        <p>Nonaktifkan staf untuk mencabut sesi tanpa menghapus riwayat transaksi. Driver dengan pengantaran aktif tidak dapat dinonaktifkan.</p>
       </section>
 
       {editor && createPortal(

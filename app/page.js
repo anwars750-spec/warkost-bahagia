@@ -195,6 +195,7 @@ const formatDateTime = (value) => {
   const parsed = new Date(String(value).replace(" ", "T") + "Z");
   if (Number.isNaN(parsed.getTime())) return String(value);
   return parsed.toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -327,6 +328,7 @@ export default function App() {
     [supportOrderId, setSupportOrderId] = useState(null),
     [chatTarget, setChatTarget] = useState(null),
     [fulfillmentMode, setFulfillmentMode] = useState(FULFILLMENT_DELIVERY),
+    [pickupMethod, setPickupMethod] = useState("SELF"),
     [pickupAddressBusy, setPickupAddressBusy] = useState(false),
     [checkoutAddressId, setCheckoutAddressId] = useState(""),
     [deliveryQuote, setDeliveryQuote] = useState(null),
@@ -337,7 +339,7 @@ export default function App() {
     [voucherQuoteBusy, setVoucherQuoteBusy] = useState(false),
     [voucherQuoteError, setVoucherQuoteError] = useState(""),
     [selectedRewardId, setSelectedRewardId] = useState(null),
-    [selectedPaymentMethod, setSelectedPaymentMethod] = useState("CASH"),
+    [selectedPaymentMethod, setSelectedPaymentMethod] = useState("QRIS"),
     [loyaltyQuote, setLoyaltyQuote] = useState(null),
     [loyaltyQuoteBusy, setLoyaltyQuoteBusy] = useState(false),
     [loyaltyQuoteError, setLoyaltyQuoteError] = useState("");
@@ -1071,6 +1073,8 @@ export default function App() {
     completed: orders.filter((order) => order.status === "DELIVERED").length,
     cancelled: orders.filter((order) => order.status === "CANCELLED").length,
   };
+  const directDeliveryEnabled = menu.directDeliveryEnabled !== false;
+  const deliveryBlocked = !directDeliveryEnabled && fulfillmentMode === FULFILLMENT_DELIVERY;
   const pickupAddress = account.addresses.find(
     (address) => address.label === PICKUP_LABEL,
   );
@@ -1079,7 +1083,7 @@ export default function App() {
   );
   const editingAddressRecord = account.addresses.find((address) => address.id === editingAddress);
   const selectedCheckoutAddress =
-    fulfillmentMode === FULFILLMENT_PICKUP
+    deliveryBlocked ? null : fulfillmentMode === FULFILLMENT_PICKUP
       ? pickupAddress
       : deliveryAddresses.find(
           (address) => String(address.id) === String(checkoutAddressId),
@@ -1132,7 +1136,7 @@ export default function App() {
         distance_km: 0,
         delivery_fee: 0,
         free_delivery: true,
-        message: "Ambil langsung di Warkost · tanpa ongkir.",
+        message: pickupMethod === "OJOL" ? "Pesan dan bayar jasa ojol sendiri. Warkost tidak menagihkan ongkir." : "Ambil langsung di Warkost · tanpa ongkir.",
       });
       setDeliveryQuoteError("");
       setDeliveryQuoteBusy(false);
@@ -1155,7 +1159,7 @@ export default function App() {
         if (!controller.signal.aborted) setDeliveryQuoteBusy(false);
       });
     return () => controller.abort();
-  }, [role, view, selectedCheckoutAddress?.id, fulfillmentMode]);
+  }, [role, view, selectedCheckoutAddress?.id, fulfillmentMode, pickupMethod, directDeliveryEnabled]);
   useEffect(() => {
     if (role !== "CUSTOMER" || view !== "cart" || !selectedVoucherId) {
       setVoucherQuote(null);
@@ -1361,8 +1365,16 @@ export default function App() {
       setView(destination === "auth" ? "auth" : "menu");
     }, false);
   }
-  async function selectFulfillmentMode(nextMode) {
-    if (nextMode === fulfillmentMode || pickupAddressBusy) return;
+  async function selectFulfillmentMode(nextMode, method = "SELF") {
+    if (pickupAddressBusy || (nextMode === FULFILLMENT_DELIVERY && !directDeliveryEnabled)) return;
+    if (nextMode === fulfillmentMode && (nextMode !== FULFILLMENT_PICKUP || (method === pickupMethod && pickupAddress))) return;
+    if (nextMode === FULFILLMENT_PICKUP && pickupAddress) {
+      setError("");
+      setPickupMethod(method);
+      setCheckoutAddressId(String(pickupAddress.id));
+      setFulfillmentMode(FULFILLMENT_PICKUP);
+      return;
+    }
     setError("");
     setDeliveryQuote(null);
     setDeliveryQuoteError("");
@@ -1384,6 +1396,7 @@ export default function App() {
       const refreshedAccount = await api("account");
       setAccount(refreshedAccount);
       setCheckoutAddressId(String(prepared.id));
+      setPickupMethod(method);
       setFulfillmentMode(FULFILLMENT_PICKUP);
     } catch (pickupError) {
       setFulfillmentMode(FULFILLMENT_DELIVERY);
@@ -1890,7 +1903,7 @@ export default function App() {
           </div>
         )}
         {!role && view === "auth" ? (
-          <CustomerAuth mode={mode} setMode={(next) => { if (!authAttempt.current) { setAuthError(""); setMode(next); } }}
+          <CustomerAuth directDeliveryEnabled={directDeliveryEnabled} mode={mode} setMode={(next) => { if (!authAttempt.current) { setAuthError(""); setMode(next); } }}
             otpFlow={otpFlow} setOtpFlow={setOtpFlow} passwordVisibility={passwordVisibility}
             togglePassword={togglePassword} busy={authBusy} error={authError} setError={setAuthError}
             otpResendRemaining={otpResendRemaining} submitAuth={submitAuth} submitGuest={submitGuest}
@@ -2197,8 +2210,7 @@ export default function App() {
               </button>
               <h1 id="checkout-title">Checkout Pesanan</h1>
               <p>
-                Lengkapi detail pesananmu. Total akhir dan ongkir tetap dihitung
-                aman oleh server.
+                Lengkapi detail pesananmu. Total akhir dihitung aman oleh server.
               </p>
             </div>
             {storeStatus?.isOpen === false && (
@@ -2236,6 +2248,8 @@ export default function App() {
                     setError("Stok produk tidak mencukupi. Periksa isi keranjang.");
                     return;
                   }
+                  if (storeStatus?.qrisAvailable !== true) { setError("Pembayaran QRIS sementara belum tersedia."); return; }
+                  if (deliveryBlocked) { setError("Pilih Ambil di tempat atau Pickup Ojol."); return; }
                   if (!deliveryQuote?.available) {
                     setError(
                       deliveryQuote?.message ||
@@ -2249,6 +2263,7 @@ export default function App() {
                     const payload = {
                       addressId: Number(f.get("address")),
                       fulfillmentType: fulfillmentMode,
+                      ...(fulfillmentMode === FULFILLMENT_PICKUP ? {pickupMethod} : {}),
                       method: selectedPaymentMethod,
                       promotionId: selectedVoucherId,
                       loyaltyRewardId: selectedRewardId,
@@ -2289,7 +2304,7 @@ export default function App() {
                       <h2>Cara menerima pesanan</h2>
                     </div>
                     <p>
-                      Pilih ambil sendiri di Warkost atau kirim ke alamat kamu.
+                      {directDeliveryEnabled ? "Pilih cara menerima pesananmu." : "Delivery Warkost sementara tidak tersedia. Pilih salah satu cara pengambilan."}
                     </p>
                     <div
                       className="customer-fulfillment-options"
@@ -2298,8 +2313,8 @@ export default function App() {
                     >
                       <button
                         type="button"
-                        className={`customer-fulfillment-option ${fulfillmentMode === FULFILLMENT_PICKUP ? "is-active" : ""}`}
-                        aria-pressed={fulfillmentMode === FULFILLMENT_PICKUP}
+                        className={`customer-fulfillment-option ${fulfillmentMode === FULFILLMENT_PICKUP && pickupMethod === "SELF" ? "is-active" : ""}`}
+                        aria-pressed={fulfillmentMode === FULFILLMENT_PICKUP && pickupMethod === "SELF"}
                         disabled={pickupAddressBusy}
                         onClick={() =>
                           void selectFulfillmentMode(FULFILLMENT_PICKUP)
@@ -2313,6 +2328,16 @@ export default function App() {
                       </button>
                       <button
                         type="button"
+                        className={`customer-fulfillment-option ${fulfillmentMode === FULFILLMENT_PICKUP && pickupMethod === "OJOL" ? "is-active" : ""}`}
+                        aria-pressed={fulfillmentMode === FULFILLMENT_PICKUP && pickupMethod === "OJOL"}
+                        disabled={pickupAddressBusy}
+                        onClick={() => void selectFulfillmentMode(FULFILLMENT_PICKUP, "OJOL")}
+                      >
+                        <strong>Pickup Ojol</strong>
+                        <span>Pesan dan bayar ojol sendiri. Warkost hanya menyiapkan pesanan.</span>
+                      </button>
+                      {directDeliveryEnabled && <button
+                        type="button"
                         className={`customer-fulfillment-option ${fulfillmentMode === FULFILLMENT_DELIVERY ? "is-active" : ""}`}
                         aria-pressed={fulfillmentMode === FULFILLMENT_DELIVERY}
                         disabled={pickupAddressBusy}
@@ -2324,12 +2349,11 @@ export default function App() {
                         <span>
                           Pilih alamat, hitung jarak, dan ongkir otomatis.
                         </span>
-                      </button>
+                      </button>}
                     </div>
                     {fulfillmentMode === FULFILLMENT_PICKUP && (
                       <div className="customer-pickup-note" role="status">
-                        Pesanan akan disiapkan untuk diambil langsung di
-                        Warkost. Ongkir Rp0.
+                        {pickupMethod === "OJOL" ? "Pesanan diambil ojol pilihanmu. Pemesanan dan biaya ojol di luar Warkost." : "Pesanan disiapkan untuk diambil langsung di Warkost."}
                       </div>
                     )}
                   </section>
@@ -2486,9 +2510,7 @@ export default function App() {
                         <h2>Checkout Guest</h2>
                       </div>
                       <p>
-                        Guest tetap mendapat benefit ongkir. Voucher, birthday
-                        voucher, serta earn/redeem loyalty hanya tersedia untuk
-                        member.
+                        {directDeliveryEnabled && "Guest tetap mendapat benefit ongkir. "}Voucher, birthday voucher, serta earn/redeem loyalty hanya tersedia untuk member.
                       </p>
                     </section>
                   )}
@@ -2704,7 +2726,7 @@ export default function App() {
                     </section>
                   )}
 
-                  {fulfillmentMode === FULFILLMENT_DELIVERY ? (
+                  {deliveryBlocked ? <section className="checkout-card">Pilih cara pengambilan terlebih dahulu.</section> : fulfillmentMode === FULFILLMENT_DELIVERY ? (
                     <section className="checkout-card delivery-checkout-card">
                       <div className="checkout-card-heading">
                         <span className="section-icon">
@@ -2810,12 +2832,12 @@ export default function App() {
                         <LocationIcon />
                         <span>
                           <strong>{PICKUP_LABEL}</strong>
-                          <small>Warkost Bahagia · Ambil di tempat</small>
+                          <small>Warkost Bahagia · {pickupMethod === "OJOL" ? "Pickup Ojol" : "Ambil di tempat"}</small>
                         </span>
                       </div>
                       <div className="delivery-quote-state free" role="status">
-                        <strong>GRATIS · TANPA ONGKIR</strong>
-                        <span>Pesanan diambil langsung di Warkost.</span>
+                        <strong>{pickupMethod === "OJOL" ? "OJOL DIPESAN SENDIRI" : "GRATIS · TANPA ONGKIR"}</strong>
+                        <span>{pickupMethod === "OJOL" ? "Biaya ojol dibayar langsung melalui layanan ojol pilihanmu." : "Pesanan diambil langsung di Warkost."}</span>
                       </div>
                     </section>
                   )}
@@ -2845,7 +2867,7 @@ export default function App() {
                           description:
                             "Bayar non-tunai melalui QRIS dan nikmati benefit member yang eligible.",
                         },
-                      ].filter((method) => method.value !== "QRIS" || storeStatus?.qrisAvailable === true).map((method) => (
+                      ].filter((method) => method.value === "QRIS" && storeStatus?.qrisAvailable === true).map((method) => (
                         <label
                           className={`payment-method-option ${selectedPaymentMethod === method.value ? "selected" : ""}`}
                           key={method.value}
@@ -2872,6 +2894,9 @@ export default function App() {
                         </label>
                       ))}
                     </div>
+                    {storeStatus?.qrisAvailable !== true && (
+                      <p className="checkout-warning" role="status">Pembayaran QRIS sementara belum tersedia. Pesanan belum dapat dibuat.</p>
+                    )}
                   </section>
                 </div>
 
@@ -2886,7 +2911,7 @@ export default function App() {
                     <span>Subtotal</span>
                     <strong>{money(total)}</strong>
                   </div>
-                  <div className="payment-line">
+                  {directDeliveryEnabled && fulfillmentMode === FULFILLMENT_DELIVERY && <div className="payment-line">
                     <span>
                       {fulfillmentMode === FULFILLMENT_PICKUP
                         ? "Pengambilan"
@@ -2909,7 +2934,7 @@ export default function App() {
                               ? "Di luar jangkauan"
                               : "Belum dihitung"}
                     </strong>
-                  </div>
+                  </div>}
                   <div className="payment-line">
                     <span>Voucher</span>
                     <strong>
@@ -2948,10 +2973,10 @@ export default function App() {
                       loyaltyQuoteBusy ||
                       unavailableCartProducts.length > 0 ||
                       checkoutItems.length === 0 ||
-                      storeStatus?.isOpen !== true ||
+                      storeStatus?.isOpen !== true || storeStatus?.qrisAvailable !== true ||
                       Boolean(selectedVoucherId && !voucherQuote) ||
                       Boolean(selectedRewardId && !loyaltyQuote) ||
-                      !selectedCheckoutAddress?.id ||
+                      deliveryBlocked || !selectedCheckoutAddress?.id ||
                       !deliveryQuote?.available
                     }
                   >
@@ -4873,16 +4898,16 @@ export default function App() {
                         </div>
                         <div className="support-fact-list">
                           <div>
-                            <span>Kapan ongkir gratis?</span>
-                            <strong>Hingga radius 3 km</strong>
+                            <span>{directDeliveryEnabled ? "Kapan ongkir gratis?" : "Siapa yang memesan ojol?"}</span>
+                            <strong>{directDeliveryEnabled ? "Hingga radius 3 km" : "Customer memesan dan membayar ojol sendiri"}</strong>
                           </div>
                           <div>
                             <span>Bisakah voucher dan poin digabung?</span>
                             <strong>Tidak pada versi saat ini</strong>
                           </div>
                           <div>
-                            <span>Kapan driver dapat dihubungi?</span>
-                            <strong>Saat sudah ditugaskan dan mengantar</strong>
+                            <span>{directDeliveryEnabled ? "Kapan driver dapat dihubungi?" : "Apakah Warkost mengantar pesanan?"}</span>
+                            <strong>{directDeliveryEnabled ? "Saat sudah ditugaskan dan mengantar" : "Delivery Warkost sementara tidak tersedia"}</strong>
                           </div>
                         </div>
                       </>
@@ -5526,7 +5551,7 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
             <p>{order.address}</p>
             <small>
               {pickup
-                ? "Ambil langsung di Warkost · tanpa Driver"
+                ? (order.pickup_method === "OJOL" ? "Pickup Ojol · pesan dan bayar ojol sendiri" : "Ambil langsung di Warkost · tanpa Driver")
                 : `${(Number(order.distance_meters) / 1000).toFixed(1)} km dari Warkost`}
             </small>
           </section>
@@ -5725,7 +5750,7 @@ function Order({
           </div>
           <div className="order-summary-copy">
             {pickup && (
-              <span className="pickup-order-badge">Ambil di tempat</span>
+              <span className="pickup-order-badge">{o.pickup_method === "OJOL" ? "Pickup Ojol" : "Ambil di tempat"}</span>
             )}
             <h2>{orderHeadline(o.status, o.fulfillment_type)}</h2>
             <p>
@@ -5830,7 +5855,7 @@ function Order({
         <span className="badge">{o.status.replaceAll("_", " ")}</span>
       </div>
       {o.fulfillment_type === FULFILLMENT_PICKUP && (
-        <span className="pickup-order-badge">Ambil di tempat</span>
+        <span className="pickup-order-badge">{o.pickup_method === "OJOL" ? "Pickup Ojol" : "Ambil di tempat"}</span>
       )}
       <p>{o.address || ""}</p>
       <div className="line">

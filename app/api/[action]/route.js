@@ -1,3 +1,4 @@
+import { directDeliveryEnabled } from "../../../lib/fulfillment-policy.mjs";
 import { adminOrderDayScope } from "../../../lib/admin-order-day.mjs";
 import { prepareMidtransCheckout } from "../../../lib/midtrans-reconciliation.mjs";
 import { BUSINESS_IDENTITY } from "../../../lib/business-identity.mjs";
@@ -48,6 +49,7 @@ import {
   listStaff,
   resetStaffPassword,
   setDriverActive,
+  setStaffActive,
 } from "../../../lib/staff.mjs";
 import { listCustomers, setCustomerActive } from "../../../lib/customers.mjs";
 import { dailyReport } from "../../../lib/reports.mjs";
@@ -203,7 +205,7 @@ async function getAction(request, { params }) {
           integer(request.nextUrl.searchParams.get("conversationId")),
         ),
       );
-    if (action === "menu") return out(await listCatalog(false));
+    if (action === "menu") return out({...await listCatalog(false), directDeliveryEnabled: directDeliveryEnabled()});
     if (action === "manager-dashboard")
       return out(
         await managerAnalytics(user, {
@@ -866,6 +868,12 @@ async function postAction(request, { params }) {
           body.password,
         );
         disconnectRealtimeUser(result.id, "session-revoked");
+        return result;
+      });
+    if (action === "staff-active")
+      return mutation(action, user, body, async () => {
+        const result = await setStaffActive(user, integer(body.id), body.active);
+        if (!result.active) disconnectRealtimeUser(result.id, "session-revoked");
         return result;
       });
     if (action === "driver-active")

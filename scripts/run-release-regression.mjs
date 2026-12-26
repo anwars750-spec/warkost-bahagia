@@ -91,7 +91,16 @@ function runIsolatedSuites(args) {
           ...filters,
           fileFilter + "$",
         ],
-        { stdio: "inherit", windowsHide: true },
+        {
+          stdio: "inherit",
+          windowsHide: true,
+          env: {
+            ...process.env,
+            // Run the pickup-only scenario in its own disposable fixture;
+            // existing delivery tests continue to exercise enabled delivery.
+            WARKOST_DIRECT_DELIVERY_ENABLED: file.endsWith("pickup-ojol.spec.mjs") ? "false" : "true",
+          },
+        },
       );
       if (run.status === 0) passedBatches++;
     }

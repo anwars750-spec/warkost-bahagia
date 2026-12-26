@@ -6,6 +6,7 @@ import { validateAuthForm } from "./customer-auth-form.mjs";
 // App owns auth mode, challenge and session. Only the selected form mounts.
 export default function CustomerAuth({
   mode,
+  directDeliveryEnabled = true,
   setMode,
   otpFlow,
   setOtpFlow,
@@ -118,8 +119,8 @@ export default function CustomerAuth({
             <li>
               {storyIcons.truck}
               <span>
-                <strong>Diantar Sampai Tujuan</strong>
-                <small>Pengantaran aman dan terpantau</small>
+                <strong>{directDeliveryEnabled ? "Diantar Sampai Tujuan" : "Ambil atau Pickup Ojol"}</strong>
+                <small>{directDeliveryEnabled ? "Pengantaran aman dan terpantau" : "Pesan ojol sendiri, Warkost siapkan pesanannya"}</small>
               </span>
             </li>
           </ul>
@@ -147,7 +148,7 @@ export default function CustomerAuth({
               height={941}
             />
             <span className="auth-card-kicker">CHECKOUT TANPA AKUN</span>
-            <h2>Lanjut sebagai Guest</h2>
+            <h2>Lanjut sebagai Guest (tanpa voucher)</h2>
             <p>
               Pesan tanpa membuat akun. Voucher dan loyalty khusus member tidak
               tersedia.
@@ -165,7 +166,7 @@ export default function CustomerAuth({
                 placeholder="Nama penerima pesanan"
               />
             </label>
-            <div className="guest-benefit-note">
+            {directDeliveryEnabled && <div className="guest-benefit-note">
               {storyIcons.truck}
               <span>
                 <strong>Benefit ongkir tetap berlaku</strong>
@@ -173,7 +174,7 @@ export default function CustomerAuth({
                   Gratis hingga 3 km dan berbayar sampai maksimal 10 km.
                 </small>
               </span>
-            </div>
+            </div>}
             {error && (
               <p
                 className="auth-feedback"
@@ -190,7 +191,7 @@ export default function CustomerAuth({
               className="primary auth-submit"
               disabled={busy}
             >
-              {busy ? "Menyiapkan…" : "Lanjut sebagai Guest"}
+              {busy ? "Menyiapkan…" : "Lanjut sebagai Guest (tanpa voucher)"}
             </button>
             <button
               className="auth-secondary"
@@ -286,14 +287,14 @@ export default function CustomerAuth({
               type="button"
               onClick={() => setMode("register")}
             >
-              Belum punya akun? Daftar Akun
+              Belum punya akun? Daftar sekarang dan nikmati promo menarik!
             </button>
             <button
               className="auth-secondary auth-guest-link"
               type="button"
               onClick={() => setMode("guest")}
             >
-              Lanjut sebagai Guest
+              Lanjut sebagai Guest (tanpa voucher)
             </button>
           </form>
         </article>
@@ -427,7 +428,7 @@ export default function CustomerAuth({
               type="button"
               onClick={() => setMode("guest")}
             >
-              Checkout sebagai Guest
+              Lanjut sebagai Guest (tanpa voucher)
             </button>
           </form>
         </article>

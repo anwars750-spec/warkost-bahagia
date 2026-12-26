@@ -179,7 +179,7 @@ async function openRegister(page) {
     .click();
   await page
     .locator(".auth-login-card")
-    .getByRole("button", { name: "Belum punya akun? Daftar Akun", exact: true })
+    .getByRole("button", { name: "Belum punya akun? Daftar sekarang dan nikmati promo menarik!", exact: true })
     .click();
   await expect(page.locator(".auth-onboarding form")).toHaveCount(1);
 }
