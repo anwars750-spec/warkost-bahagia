@@ -516,7 +516,11 @@ async function getAction(request, { params }) {
           )))
       )
         throw new DomainError("Akses ditolak", 403);
+      const pickupProof = ["CUSTOMER", "ADMIN", "OWNER"].includes(user.role)
+        ? await store.get("SELECT media_id,created_at FROM pickup_proofs WHERE order_id=?", id)
+        : null;
       return out({
+        pickupProof: pickupProof ? { order_id: id, image_url: "/api/media/" + pickupProof.media_id, created_at: pickupProof.created_at } : null,
         items: await store.all(
           "SELECT name,price,quantity,note,prep_station,stock_unit,price_unit_quantity,is_promotion_gift,promotion_id FROM order_items WHERE order_id=?" +
             (user.role === "KITCHEN" ? " AND prep_station='KITCHEN'" : ""),

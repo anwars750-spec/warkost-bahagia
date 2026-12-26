@@ -15,3 +15,10 @@ Receipts preserve station routing (Admin all, Kitchen food-only). Persisted UTC 
 - Dedicated isolated browser run with WARKOST_DIRECT_DELIVERY_ENABLED=false, demo/staging local QRIS simulation, disposable SQLite, no real provider. Run tests/uat/pickup-ojol.spec.mjs on desktop/mobile against loopback with SEED_DEMO_PASSWORD.
 - Required next gate: disposable MySQL 8 migration (039), integrity and rollback, CI on approved branch. Existing payment/production flags remain OFF unless authorized separately.
 - Actual two-printer UAT still pending: isolate bridge origin/queues, pair Admin and Kitchen only with authorized station codes, keep simulation off only at isolated test stage, inspect physical paper and actual partial cut, verify no duplicates and no old job reprint, then confirm handover. Model and network configuration remain private operational data outside this repo.
+
+### Bukti Pickup Ojol (revisi tambahan 26 Des)
+- Admin/Owner hanya menyelesaikan Pickup Ojol yang QRIS lunas dan READY setelah foto serah terima valid. Foto dan status disimpan dalam satu transaksi; retry tidak membuat bukti atau poin ganda. SELF tetap tanpa foto wajib.
+- Bukti adalah serah terima ke kurir pilihan pelanggan, bukan tanda sudah sampai ke alamat pelanggan. Foto barang/kemasan saat serah terima; hindari wajah, identitas, dan nomor HP.
+- Foto maksimal 8 MB, dioptimasi ke WebP (maks. sisi 1280 px), disimpan di UPLOAD_DIRECTORY yang sudah dibackup; akses hanya pemilik order, Admin/Owner dan pengunggah. Tidak dipublikasikan ke katalog/CDN, tidak dikirim ke ojol.
+- Migration MySQL 040 harus diterapkan sesudah 039; validasi schema dan backup sebelum switch. Riwayat pelanggan menampilkan waktu WIB dan foto; order historis tanpa foto tetap historis tanpa foto palsu.
+- UAT browser fixture: QRIS simulasi, Admin ditolak tanpa foto, foto sintetis diunggah dengan UI, status selesai, riwayat customer mengambil foto privat, akses kitchen/anonim ditolak. UAT fisik di outlet tetap menunggu jadwal.

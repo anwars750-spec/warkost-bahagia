@@ -6,7 +6,7 @@ import {
   required,
 } from "../../../lib/domain.mjs";
 import { publishActionRealtime } from "../../../lib/realtime.mjs";
-import { assertSameOrigin, readJsonBody } from "../../../lib/request.mjs";
+import { assertSameOrigin, readJsonBody, readProofMultipart } from "../../../lib/request.mjs";
 
 export const runtime = "nodejs";
 
@@ -26,11 +26,13 @@ export async function POST(request) {
     assertSameOrigin(request);
     const user = await currentUser(request);
     required(user, ["ADMIN", "OWNER"]);
-    const body = await readJsonBody(request);
+    const multipart = (request.headers.get("content-type") || "").toLowerCase().startsWith("multipart/form-data;");
+    const form = multipart ? await readProofMultipart(request) : null;
+    const body = form ? {orderId: form.get("orderId")} : await readJsonBody(request);
     const orderId = integer(body.orderId);
     if (!Number.isSafeInteger(orderId))
       throw new DomainError("Order tidak valid");
-    const result = await completePickupOrder(user, orderId);
+    const result = await completePickupOrder(user, orderId, form?.get("image") || null);
     try {
       await publishActionRealtime("status", user, body, result);
     } catch (realtimeError) {

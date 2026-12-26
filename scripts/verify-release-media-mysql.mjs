@@ -43,17 +43,20 @@ const migrated = spawnSync(process.execPath, ["scripts/migrate-mysql.mjs"], {
 });
 if (migrated.status !== 0) throw Error("Disposable fixture migration failed");
 assert.match(migrated.stdout, /Migrasi diterapkan: 039_pickup_ojol.sql/);
+assert.match(migrated.stdout, /Migrasi diterapkan: 040_pickup_ojol_proof.sql/);
 const repeated = spawnSync(process.execPath, ["scripts/migrate-mysql.mjs"], {
   env: process.env,
   encoding: "utf8",
 });
 assert.equal(repeated.status, 0, "Repeated migration must be safe");
 assert.match(repeated.stdout, /Sudah diterapkan: 039_pickup_ojol.sql/);
+assert.match(repeated.stdout, /Sudah diterapkan: 040_pickup_ojol_proof.sql/);
 const store = await import("../lib/store.mjs");
 const { storeImageAsset, readImage } = await import("../lib/media.mjs");
+const { completePickupOrder } = await import("../lib/domain.mjs");
 try {
   await store.run(
-    "INSERT INTO users(id,name,email,password_hash,role) VALUES(1,'Fixture Manager','m@example.test','fixture','MANAGER'),(2,'Fixture Customer','c@example.test','fixture','CUSTOMER'),(3,'Fixture Driver','d@example.test','fixture','DRIVER')",
+    "INSERT INTO users(id,name,email,password_hash,role) VALUES(1,'Fixture Manager','m@example.test','fixture','MANAGER'),(2,'Fixture Customer','c@example.test','fixture','CUSTOMER'),(3,'Fixture Driver','d@example.test','fixture','DRIVER'),(4,'Fixture Admin','a@example.test','fixture','ADMIN')",
   );
   // Existing migrations legitimately create categories1–3; keep this isolated
   // fixture separate instead of deleting or reusing business defaults.
@@ -91,6 +94,20 @@ try {
     "synthetic.png",
     { type: "image/png" },
   );
+  await store.run("UPDATE orders SET status='READY' WHERE id=2");
+  await store.run("INSERT INTO payments(order_id,method,status,amount) VALUES(2,'QRIS','PAID',25000)");
+  const admin = {id:4,role:"ADMIN"};
+  await assert.rejects(completePickupOrder(admin,2), /Foto bukti serah terima/);
+  assert.equal((await completePickupOrder(admin,2,file)).status,"DELIVERED");
+  assert.equal((await completePickupOrder(admin,2,file)).replayed,true);
+  const pickupProof=await store.get("SELECT * FROM pickup_proofs WHERE order_id=2");
+  assert.equal(Number(pickupProof.admin_id),4);
+  assert.equal((await readImage(pickupProof.media_id,{resolveUser:async()=>({id:2,role:"CUSTOMER"})})).public,false);
+  await assert.rejects(readImage(pickupProof.media_id),e=>e.status===404);
+  await assert.rejects(readImage(pickupProof.media_id,{resolveUser:async()=>({id:3,role:"DRIVER"})}),e=>e.status===404);
+  await store.run("UPDATE products SET image_url=? WHERE id=9001","/api/media/"+pickupProof.media_id);
+  await assert.rejects(readImage(pickupProof.media_id),e=>e.status===404);
+  console.log("MYSQL 040 PASS: mandatory photo, atomic completion, replay, private proof");
   const product = await storeImageAsset({ id: 1, role: "MANAGER" }, file),
     proof = await storeImageAsset({ id: 3, role: "DRIVER" }, file);
   await store.run("UPDATE products SET image_url=? WHERE id=9001", product.url);
@@ -126,6 +143,7 @@ try {
         "unrelated role denied",
         "proof publication denied",
         "pickup method migration and persistence",
+        "pickup Ojol proof migration and privacy",
       ],
       realProviderCalls: 0,
     }),

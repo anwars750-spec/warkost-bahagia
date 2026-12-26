@@ -221,16 +221,19 @@ const notificationTitle = (message) => {
   return "Informasi Akun";
 };
 async function api(route, body, signal) {
+  const multipart = body instanceof FormData;
   const response = await fetch("/api/" + route, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body && !multipart ? { "Content-Type": "application/json" } : {},
+    body: multipart ? body : body ? JSON.stringify(body) : undefined,
     cache: "no-store",
     signal,
   });
-  const data = await response.json();
-  if (!response.ok) throw Error(data.error || "Gagal memuat");
-  return data;
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw Error(data.error || (response.status === 413 ? "Foto terlalu besar, maksimal 8 MB" : "Gagal memuat"));
+  }
+  return response.json();
 }
 export default function App() {
   const [sessionResolved, setSessionResolved] = useState(false);
@@ -5360,6 +5363,60 @@ function OrderProgress({
     </div>
   );
 }
+function PickupProofEvidence({ proof, orderId }) {
+  if (!proof || Number(proof.order_id) !== Number(orderId)) return null;
+  return (
+    <section className="pickup-proof-evidence" aria-label="Bukti Pickup Ojol">
+      <strong>Bukti serah terima Pickup Ojol</strong>
+      <small>Pesanan telah diserahkan kepada ojol pilihan customer; bukan bukti sudah tiba.</small>
+      <img src={proof.image_url} alt="Foto bukti serah terima pesanan ke ojol" loading="lazy" />
+      <time>{formatDateTime(proof.created_at)} WIB</time>
+      <a href={proof.image_url} target="_blank" rel="noopener noreferrer">Lihat foto lengkap</a>
+    </section>
+  );
+}
+
+function PickupProofCapture({ order, busy, action }) {
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!file) { setPreview(""); return; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const eligible = order.method === "QRIS" && order.payment_status === "PAID";
+  const submit = () => {
+    if (!file || !eligible || busy) return;
+    const form = new FormData();
+    form.append("orderId", String(order.id));
+    form.append("image", file);
+    action("pickup-complete", form);
+  };
+  return (
+    <section className="pickup-proof-capture" aria-label="Foto bukti Pickup Ojol">
+      <strong>Foto bukti serah terima wajib</strong>
+      <small>Foto pesanan yang diserahkan kepada ojol. Hindari wajah, KTP, nomor telepon dan data pribadi lain.</small>
+      <label className="pickup-proof-file">
+        Ambil foto bukti (maks. 8 MB)
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" capture="environment"
+          aria-label="Ambil foto bukti Pickup Ojol" disabled={busy || !eligible}
+          onChange={(event) => {
+            const selected = event.target.files?.[0] || null;
+            if (selected && (!selected.size || selected.size > 8 * 1024 * 1024)) {
+              setError("Pilih foto yang valid maksimal 8 MB"); setFile(null);
+            } else { setFile(selected); setError(""); }
+            event.target.value = "";
+          }} />
+      </label>
+      {preview && <img src={preview} alt="Pratinjau foto bukti Pickup Ojol" />}
+      {error && <small role="alert">{error}</small>}
+      <button type="button" className="primary pickup-complete-button"
+        disabled={busy || !eligible || !file} onClick={submit}>Simpan Foto & Selesaikan Pickup Ojol</button>
+    </section>
+  );
+}
 function CustomerTracking({ order, justCreated, onBack, onSupport }) {
   const [details, setDetails] = useState(null);
   const [detailError, setDetailError] = useState("");
@@ -5375,7 +5432,7 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
     return () => {
       active = false;
     };
-  }, [order?.id]);
+  }, [order?.id, order?.status]);
   useEffect(() => {
     if (!order?.id || order.method !== "QRIS") return;
     setPayment({
@@ -5536,6 +5593,8 @@ function CustomerTracking({ order, justCreated, onBack, onSupport }) {
               ) : null}
             </div>
           </section>
+          {order.pickup_method === "OJOL" && order.status === "DELIVERED" &&
+            <PickupProofEvidence proof={details?.pickupProof} orderId={order.id} />}
           <section className="tracking-card tracking-info-card">
             <div className="tracking-card-heading">
               <span className="section-icon">
@@ -5708,7 +5767,7 @@ function Order({
     return () => {
       active = false;
     };
-  }, [o.id, role]);
+  }, [o.id, o.status, role]);
   if (role === "CUSTOMER") {
     const pickup = o.fulfillment_type === FULFILLMENT_PICKUP;
     const status = orderStatusMeta(o.status, o.fulfillment_type);
@@ -5777,6 +5836,8 @@ function Order({
             </span>
           </div>
         )}
+        {o.pickup_method === "OJOL" && o.status === "DELIVERED" &&
+          <PickupProofEvidence proof={details?.pickupProof} orderId={o.id} />}
         <div className="customer-order-actions">
           <button
             aria-label="Lihat item & riwayat"
@@ -5971,6 +6032,8 @@ function Order({
               </span>
             </div>
           )}
+          {o.pickup_method === "OJOL" && o.status === "DELIVERED" &&
+            <PickupProofEvidence proof={details.pickupProof} orderId={o.id} />}
           <small>Riwayat status</small>
           {details.events.map((event, i) => (
             <p key={i}>
@@ -6053,7 +6116,9 @@ function Order({
           {["ADMIN", "OWNER"].includes(role) &&
             o.fulfillment_type === FULFILLMENT_PICKUP &&
             o.status === "READY" && (
-              <button
+              o.pickup_method === "OJOL"
+              ? <PickupProofCapture order={o} busy={busy} action={action} />
+              : <button
                 className="primary pickup-complete-button"
                 disabled={
                   busy || o.method !== "QRIS" || o.payment_status !== "PAID"

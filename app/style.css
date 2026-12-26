@@ -4837,3 +4837,18 @@ button.pickup-complete-button {
 }
 
 .auth-feedback { padding: 12px; border: 1px solid #e5b9a7; border-radius: 12px; background: #fff1e9; color: #852c1e; font-size: 13px; line-height: 1.5; }
+
+
+/* Pickup Ojol evidence: station handover, not courier delivery. */
+.pickup-proof-capture,.pickup-proof-evidence {
+  display:grid; gap:8px; width:100%; max-width:100%; box-sizing:border-box;
+  padding:12px; border:1px solid #d1d5db; border-radius:12px; background:#fff; color:#172b24;
+}
+.pickup-proof-capture small,.pickup-proof-evidence small {line-height:1.4;color:#52635c;}
+.pickup-proof-capture img,.pickup-proof-evidence img {
+  display:block; max-width:100%; width:min(100%,340px); max-height:230px;
+  object-fit:contain; border-radius:8px; background:#f3f4f6;
+}
+.pickup-proof-file {display:grid;gap:6px; font-weight:600;}
+.pickup-proof-file input {max-width:100%; font-size:14px;}
+.pickup-proof-evidence a {font-weight:600;text-decoration:underline;}
