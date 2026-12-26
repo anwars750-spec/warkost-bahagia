@@ -14,6 +14,13 @@ test("Pickup Ojol is separate, does not quote delivery, and creates a synthetic 
   const paths=[];
   page.on("request",r=>paths.push(new URL(r.url()).pathname));
   await page.goto("/");
+  const benefits=page.locator(".customer-hero .hero-benefits");
+  await expect(benefits).toBeVisible();
+  await expect(benefits.getByText(/Gratis Ongkir/i)).toHaveCount(0);
+  await expect(benefits.locator(":scope > span")).toHaveCount(2);
+  await expect(benefits.getByText(/Menu Lezat/i)).toBeVisible();
+  await expect(benefits.getByText(/Pesanan Aman/i)).toBeVisible();
+  await expect.poll(()=>benefits.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(2);
   await page.locator(".customer-product").filter({hasText:"Nasi Goreng Warkost"}).click();
   if(page.viewportSize().width<=620)
     await page.getByRole("navigation",{name:"Navigasi pelanggan",exact:true}).getByRole("button",{name:"Keranjang",exact:true}).click();

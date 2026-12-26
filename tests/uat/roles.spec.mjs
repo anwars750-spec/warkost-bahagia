@@ -407,6 +407,7 @@ test("customer dapat membuka menu, pesanan, dan akun", async ({
   await expect(page.locator(".customer-hero")).toContainText(
     /Gratis Ongkir\s*3\s*KM/,
   );
+  await expect(page.locator(".customer-hero .hero-benefits > span")).toHaveCount(3);
   await expect(
     page
       .getByRole("navigation", { name: "Navigasi pelanggan utama" })
@@ -915,6 +916,35 @@ test("kitchen dan owner memiliki area terpisah yang responsif", async ({
     path: testInfo.outputPath("kitchen-owner.png"),
     fullPage: true,
   });
+});
+
+test("Owner import printer LAN keeps both devices disabled until explicitly saved", async ({page}) => {
+  await signIn(page,"owner@warkost.local");
+  await page.locator("header.top nav button").filter({hasText:/^Pengaturan$/}).evaluate(el=>el.click());
+  const tabs=page.getByRole("navigation",{name:"Menu Pengaturan Owner"});
+  await tabs.getByRole("button",{name:"Printer",exact:true}).click();
+  const input=page.getByLabel("Impor profil LAN Admin dan Kitchen");
+  await expect(input).toBeEnabled();
+  const before=await (await authenticatedGet(page,"/api/owner-device-settings")).json();
+  const make=host=>({host,port:9100,timeoutMs:5000,profile:{adapter:"ESC_POS_NETWORK",paperWidth:80,font:"A",columns:48,characterSet:"ASCII",codePage:null,cutMode:"PARTIAL",cutCommand:"GS_V",feedLines:4,copies:1}});
+  const payload={version:1,agentPollSeconds:5,admin:make("192.168.1.50"),kitchen:make("192.168.1.51")};
+  await input.setInputFiles({name:"printer-fixture.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(payload))});
+  await expect(page.getByText(/Keduanya OFF; cek IP/)).toBeVisible();
+  const cards=page.locator(".osx-device-card");
+  await expect(cards).toHaveCount(2);
+  for (let i=0;i<2;i++) {
+    const card=cards.nth(i);
+    await expect(card.getByLabel("Alamat printer / host")).toHaveValue(i===0?"192.168.1.50":"192.168.1.51");
+    await expect(card.getByRole("switch")).toHaveAttribute("aria-checked","false");
+  }
+  expect(await (await authenticatedGet(page,"/api/owner-device-settings")).json()).toEqual(before);
+  const response=page.waitForResponse(r=>r.url().endsWith("/api/owner-device-settings")&&r.request().method()==="POST");
+  await page.getByRole("button",{name:"Simpan Device",exact:true}).click();
+  expect((await response).status()).toBe(200);
+  const saved=await (await authenticatedGet(page,"/api/owner-device-settings")).json();
+  for (const [key,host] of [["admin","192.168.1.50"],["kitchen","192.168.1.51"]]) {
+    expect(saved[key]).toMatchObject({enabled:false,autoPrint:false,host,profile:{cutMode:"PARTIAL",copies:1}});
+  }
 });
 
 test("OP-UAT-02 QRIS simulasi customer ke admin ke driver memberi poin", async ({

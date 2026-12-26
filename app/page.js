@@ -1077,6 +1077,8 @@ export default function App() {
     cancelled: orders.filter((order) => order.status === "CANCELLED").length,
   };
   const directDeliveryEnabled = menu.directDeliveryEnabled !== false;
+  // Do not advertise delivery until the public menu confirms that it is enabled.
+  const showDeliveryBenefit = menu.directDeliveryEnabled === true;
   const deliveryBlocked = !directDeliveryEnabled && fulfillmentMode === FULFILLMENT_DELIVERY;
   const pickupAddress = account.addresses.find(
     (address) => address.label === PICKUP_LABEL,
@@ -1936,14 +1938,16 @@ export default function App() {
                 )}
                 <h1>Mau makan apa hari ini?</h1>
                 <p className="hero-lead">Lebih hemat, tetap nikmat.</p>
-                <div className="hero-benefits" aria-label="Keunggulan layanan">
-                  <span>
-                    <TruckIcon />
-                    <strong>
-                      Gratis Ongkir
-                      <br />3 KM
-                    </strong>
-                  </span>
+                <div className={`hero-benefits${showDeliveryBenefit ? "" : " pickup-only"}`} aria-label="Keunggulan layanan">
+                  {showDeliveryBenefit && (
+                    <span>
+                      <TruckIcon />
+                      <strong>
+                        Gratis Ongkir
+                        <br />3 KM
+                      </strong>
+                    </span>
+                  )}
                   <span>
                     <FoodIcon />
                     <strong>

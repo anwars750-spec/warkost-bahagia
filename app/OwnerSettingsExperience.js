@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_PRINT_PROFILE } from "../lib/printer-profile.mjs";
+import { parsePrinterSetup } from "../lib/printer-setup-import.mjs";
 import { createPortal } from "react-dom";
 
 const TABS = [
@@ -122,7 +123,7 @@ function DeviceCard({ title, subtitle, value, onChange }) {
 
       <div className={`osx-device-status ${ready ? "ready" : "setup"}`}>
         <b>
-          {ready ? "Konfigurasi LAN tersedia" : "Konfigurasi belum lengkap"}
+          {ready ? "Konfigurasi LAN tersedia" : value.transport === "NETWORK_AGENT" && String(value.host || "").trim() ? "Profil LAN disiapkan · printer OFF" : "Konfigurasi belum lengkap"}
         </b>
         <span>
           {ready
@@ -506,6 +507,22 @@ export default function OwnerSettingsExperience() {
     );
   }
 
+  async function importPrinterSetup(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setDeviceError("");
+    setDeviceMessage("");
+    try {
+      if (file.size > 16384) throw new Error("Berkas profil printer terlalu besar.");
+      const imported = parsePrinterSetup(await file.text());
+      setDevices(imported);
+      setDeviceMessage("Profil Admin dan Kitchen dimuat ke form. Keduanya OFF; cek IP dan Simpan Device. Aktifkan hanya saat UAT fisik siap.");
+    } catch (error) {
+      setDeviceError(error.message);
+    }
+  }
+
   async function saveDevices() {
     setDeviceSaving(true);
     setDeviceMessage("");
@@ -677,6 +694,17 @@ export default function OwnerSettingsExperience() {
           {deviceMessage && (
             <div className="osx-device-feedback success">{deviceMessage}</div>
           )}
+
+          <div className="osx-printer-note osx-printer-import">
+            <label>
+              <b>Impor profil LAN Admin &amp; Kitchen (.json)</b>
+              <input type="file" accept=".json,application/json"
+                aria-label="Impor profil LAN Admin dan Kitchen"
+                disabled={deviceLoading || deviceSaving}
+                onChange={importPrinterSetup} />
+            </label>
+            <span>Hanya mengisi form secara lokal, tidak menyimpan atau mengaktifkan printer otomatis.</span>
+          </div>
 
           {deviceLoading ? (
             <div className="osx-device-loading">
